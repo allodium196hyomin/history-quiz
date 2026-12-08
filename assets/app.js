@@ -22,7 +22,7 @@
     index: 0,
     answers: [],
     round: [],
-    level: "medium",
+    level: "easy",
     askedCount: {},
     locked: false,
     finished: false,
@@ -76,7 +76,7 @@
     var conf = levels()[key];
     if (conf) return conf;
     var first = Object.keys(levels())[0];
-    return first ? levels()[first] : { label: "중", name: "탐구", mix: { hard: 10 }, note: "" };
+    return first ? levels()[first] : { label: "하", name: "입문", mix: { easy: 10 }, note: "" };
   }
 
   function levelText(key) {
@@ -95,6 +95,30 @@
 
   function timesAsked(q) {
     return state.askedCount[q.id] || 0;
+  }
+
+  /* 정답 번호가 연달아 나오지 않도록 순서를 섞는다.
+     남은 문항이 가장 많은 번호부터, 바로 앞 번호만 피해서 집어 간다. 한 판에 같은 번호는 3개까지라 항상 가능하다. */
+  function spreadAnswers(list) {
+    var byAns = [[], [], [], []];
+    shuffle(list).forEach(function (q) { byAns[q.answer].push(q); });
+    var out = [];
+    var last = -1;
+    while (out.length < list.length) {
+      var order = shuffle([0, 1, 2, 3]);
+      var pick = -1;
+      for (var i = 0; i < order.length; i++) {
+        var a = order[i];
+        if (a === last || !byAns[a].length) continue;
+        if (pick < 0 || byAns[a].length > byAns[pick].length) pick = a;
+      }
+      if (pick < 0) {
+        for (var j = 0; j < 4; j++) { if (byAns[j].length) { pick = j; break; } }
+      }
+      out.push(byAns[pick].pop());
+      last = pick;
+    }
+    return out;
   }
 
   /* 난이도 비율대로 한 판(10문항)을 고른다.
@@ -134,7 +158,7 @@
       while (picked.length < roundSize() && rest.length) picked.push(rest.shift());
     }
 
-    return shuffle(picked);
+    return spreadAnswers(picked);
   }
 
   function unseenCount() {
@@ -228,7 +252,7 @@
 
   /* ---------- 난이도(하·중·상) ---------- */
 
-  var LEVEL_STORE = "hq_level";
+  var LEVEL_STORE = "hq_level2";
 
   function setLevel(key, persist) {
     var conf = levels()[key];
@@ -262,7 +286,7 @@
     });
     var saved = "";
     try { saved = window.localStorage.getItem(LEVEL_STORE) || ""; } catch (e) { saved = ""; }
-    setLevel(levels()[saved] ? saved : (data.defaultLevel || "medium"), false);
+    setLevel(levels()[saved] ? saved : (data.defaultLevel || "easy"), false);
   }
 
   /* 대문 하단 ‘3) 영상 보기’ — 추천 영상 목록 */
