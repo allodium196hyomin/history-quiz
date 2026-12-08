@@ -25,13 +25,18 @@
   /* ---------- data ---------- */
 
   function loadData() {
-    if (window.QUIZ_DATA && window.QUIZ_DATA.questions && window.QUIZ_DATA.questions.length) {
-      return Promise.resolve(window.QUIZ_DATA);
-    }
+    // questions.json 이 원본이다. 새 편을 추가할 때 JSON만 고쳐도 바로 반영되고,
+    // 파일을 읽지 못하는 상황(로컬 file:// 등)에서만 questions.js 사본을 쓴다.
     return fetch("data/questions.json", { cache: "no-cache" })
       .then(function (res) {
         if (!res.ok) throw new Error("HTTP " + res.status);
         return res.json();
+      })
+      .catch(function (err) {
+        if (window.QUIZ_DATA && window.QUIZ_DATA.questions && window.QUIZ_DATA.questions.length) {
+          return window.QUIZ_DATA;
+        }
+        throw err;
       });
   }
 

@@ -17,7 +17,7 @@ assets/og.png             카톡·카페 미리보기 이미지 (1200×630)
 assets/favicon.png        파비콘
 assets/apple-touch-icon.png
 data/questions.json       ★ 문제 원본 (여기만 고치면 됩니다)
-data/questions.js         questions.json에서 자동 생성 (직접 수정 금지)
+data/questions.js         questions.json을 읽지 못할 때 쓰는 예비 사본 (sync_questions.py가 생성)
 tools/sync_questions.py   검사 + questions.js 재생성
 tools/make_images.py      og.png·아이콘 재생성
 ```
@@ -56,6 +56,7 @@ git add -A && git commit -m "퀴즈: ㉒편 추가" && git push
 
 `answer`는 0부터 시작합니다(0=①, 1=②, 2=③, 3=④).
 문항 수를 바꾸면 화면의 "총 10문제"·진행률·등급이 자동으로 따라갑니다.
+페이지는 항상 `data/questions.json`을 먼저 읽으므로, JSON만 고쳐서 push해도 바로 반영됩니다(questions.js는 예비 사본).
 
 ## 지켜야 할 것
 
