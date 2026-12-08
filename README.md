@@ -1,34 +1,42 @@
 # 한국 성씨·역사 미스터리 퀴즈 (史 역사탐구)
 
-유튜브 `역사탐구`(@allodium_history) 채널 홍보용 정적 퀴즈 페이지입니다.
+유튜브 `역사탐구`(@allodium_history) 채널 홍보용 정적 페이지입니다.
 공개 주소: **https://allodium196hyomin.github.io/history-quiz/**
 
 - 빌드 도구 없음. `index.html` + `assets/` + `data/` 만 올리면 그대로 동작합니다.
-- 문제 10개, 4지선다, 정답을 고르면 즉시 해설 + 관련 유튜브 영상 버튼.
-- 모바일 우선(카톡·네이버 카페 링크용), 큰 글씨·넓은 터치 영역, Open Graph 미리보기 지원.
+- **내 성씨·본관 찾기**: 성씨(`박`)나 본관(`밀양 박씨`, `청해 이씨`)을 넣으면 그 가문의 미스터리 요약과
+  `[▶ 이 성씨 영상 보러 가기]` 유튜브 버튼이 나옵니다. 아직 영상이 없는 성씨는
+  "아직 영상 준비 중이에요 — 대신 이런 한국 성씨 미스터리도 있어요!"와 함께 대표 영상 2개를 보여 줍니다.
+- 퀴즈 12문제, 4지선다, 정답을 고르면 즉시 해설 + 관련 유튜브 영상 버튼. 앞쪽 5문항은 김·이·박·최·정 5대 성씨 이야기입니다.
+- 모바일 우선(카톡·네이버 카페 링크용), 큰 글씨·넓은 터치 영역, Open Graph 미리보기, 라이트/다크 자동.
 
 ## 파일 구조
 
 ```
 index.html                화면 뼈대 (시작 / 문제 / 결과)
 assets/style.css          한지·먹·인장 톤 스타일 (라이트/다크 자동)
-assets/app.js             퀴즈 진행 로직
+assets/app.js             퀴즈 진행 + 성씨·본관 검색 로직
 assets/og.png             카톡·카페 미리보기 이미지 (1200×630)
 assets/favicon.png        파비콘
 assets/apple-touch-icon.png
-data/questions.json       ★ 문제 원본 (여기만 고치면 됩니다)
+data/questions.json       ★ 문제 원본
 data/questions.js         questions.json을 읽지 못할 때 쓰는 예비 사본 (sync_questions.py가 생성)
-tools/sync_questions.py   검사 + questions.js 재생성
+data/clans.json           ★ 성씨·본관 검색 항목 원본 (사람이 쓰는 글)
+data/surnames.json        검색 데이터 (clans.json + 통계청 인구 → build_surnames.py가 생성)
+data/surnames.js          같은 내용의 예비 사본
+tools/sync_questions.py   문제 검사 + questions.js 재생성
+tools/build_surnames.py   검색 데이터 생성 (통계청 CSV 필요)
+tools/check_links.py      모든 유튜브 링크 oEmbed 200 확인
 tools/make_images.py      og.png·아이콘 재생성
 ```
 
 ## 새 편이 공개되면 문제 추가하는 법
 
-1. `data/questions.json`의 `questions` 배열 끝에 한 항목을 추가합니다.
+1. `data/questions.json`의 `questions` 배열에 항목을 추가합니다.
 
 ```json
 {
-  "id": "q11",
+  "id": "q13",
   "theme": "제주 부씨",
   "question": "문제 문장",
   "options": ["보기1", "보기2", "보기3", "보기4"],
@@ -55,15 +63,28 @@ git add -A && git commit -m "퀴즈: ㉒편 추가" && git push
 ```
 
 `answer`는 0부터 시작합니다(0=①, 1=②, 2=③, 3=④).
-문항 수를 바꾸면 화면의 "총 10문제"·진행률·등급이 자동으로 따라갑니다.
-페이지는 항상 `data/questions.json`을 먼저 읽으므로, JSON만 고쳐서 push해도 바로 반영됩니다(questions.js는 예비 사본).
+문항 수를 바꾸면 화면의 "총 12문제"·진행률·등급이 자동으로 따라갑니다.
+
+## 성씨·본관 검색 항목 추가/수정
+
+1. `data/clans.json`의 `entries`에 항목을 추가합니다(`surname`, `name`, `bonGwan`, `keys`, `hook`, `facts` 2~3개, `note`, `video`).
+2. 검색 데이터를 다시 만듭니다(인구 수는 스크립트가 통계청 원자료에서 계산합니다).
+
+```bash
+python3 tools/build_surnames.py [101_DT_1IN15SD_F_2015.csv 경로]
+```
+
+원자료는 통계청 「성씨·본관별 인구(5인 이상) - 2015」 CSV(EUC-KR)입니다.
+경로를 주지 않으면 `downloads/history/kosis/101_DT_1IN15SD_F_2015.csv`를 씁니다.
 
 ## 지켜야 할 것
 
-- **공개된 영상만** 링크합니다. 업로드 예약·미공개 영상 URL은 넣지 않습니다.
+- **공개된 영상만** 링크합니다. 업로드 예약·미공개 영상 URL은 넣지 않습니다(`python3 tools/check_links.py`로 확인).
 - 해설은 채널 영상에서 검증한 사료 범위를 넘지 않습니다. 가설·전승은 "가설", "전승", "~라고 전합니다"로 표시합니다.
+- 성씨가 같다고 같은 조상이 아니라는 점(본관·계통 구분)을 화면에 늘 적습니다.
 - 개인정보(이름·주소·전화번호·계정·수익·조회수)는 넣지 않습니다. 순수한 `史 역사탐구` 페이지입니다.
-- 영상 링크는 `https://youtube.com/shorts/{영상ID}` 형식만 사용합니다(검사 스크립트가 확인).
+- **정답 번호를 고르게 섞습니다.** `sync_questions.py`가 ①~④ 각 `ceil(n/4)`개 이하, 같은 번호 연속 금지를 검사합니다(2026-12-09 사용자 지적).
+- **오답 보기도 그럴듯하게** 씁니다. 숫자는 비슷한 범위, 인물·지명·국가는 같은 범주의 실제 후보로 채웁니다.
 
 ## 배포
 

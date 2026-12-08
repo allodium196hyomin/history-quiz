@@ -8,6 +8,7 @@
   - 필수 필드(id, theme, question, options, answer, explanation, video)
   - 보기 4개, answer 범위
   - 유튜브 링크 형식, 중복 링크 없음
+  - 정답 위치가 고르게 퍼졌는지(같은 번호가 연속되지 않고, 번호별 3개 이내)
   - 개인정보로 보이는 문자열(이름·전화번호·주소) 없는지 간단 점검
 """
 import json
@@ -61,6 +62,17 @@ def main():
         if word in blob:
             errors.append(f"개인정보로 보이는 문자열 발견: {word}")
 
+    # 정답 위치 분포 — 사용자 지적(2026-12-09)으로 반드시 고르게 섞는다.
+    answers = [q.get("answer") for q in qs if isinstance(q.get("answer"), int)]
+    cap = -(-len(qs) // 4)  # ceil(n/4)
+    for i, a in enumerate(answers):
+        if i and a == answers[i - 1]:
+            errors.append(f"{qs[i].get('id', f'#{i+1}')}: 정답 번호가 앞 문항과 같습니다({a + 1}번 연속)")
+    for idx in range(4):
+        used = answers.count(idx)
+        if used > cap:
+            errors.append(f"정답 {idx + 1}번이 {used}문항 — 문항당 {cap}개를 넘지 않게 섞어 주세요")
+
     if errors:
         print("검사 실패:")
         for e in errors:
@@ -71,7 +83,7 @@ def main():
         "/* 자동 생성 파일 — 직접 고치지 말고 data/questions.json 을 고친 뒤\n"
         "   python3 tools/sync_questions.py 를 실행하세요. */\n"
         "window.QUIZ_DATA = "
-        + json.dumps(data, ensure_ascii=False, indent=2)
+        + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
         + ";\n"
     )
     JS_PATH.write_text(js, encoding="utf-8")
