@@ -521,7 +521,7 @@
     }
 
     if (el.resultLevel) {
-      el.resultLevel.textContent = "난이도 " + levelText(state.level) + " · " + levelInfo(state.level).note;
+      el.resultLevel.textContent = "난이도 " + levelText(state.level) + "로 풀었습니다";
     }
 
     if (el.nextNote) {
