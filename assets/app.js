@@ -18,7 +18,7 @@
 
   var data = null;
   var sdata = null;
-  var state = { index: 0, answers: [], locked: false };
+  var state = { index: 0, answers: [], locked: false, finished: false, score: 0, gradeTitle: "" };
 
   var el = {};
   var toastTimer = null;
@@ -111,6 +111,9 @@
     state.index = 0;
     state.answers = new Array(total()).fill(null);
     state.locked = false;
+    state.finished = false;
+    state.score = 0;
+    state.gradeTitle = "";
     renderQuestion();
     show("screen-quiz");
   }
@@ -269,6 +272,9 @@
 
     el.scoreValue.textContent = String(score);
     el.scoreTotal.textContent = "/ " + total();
+    state.finished = true;
+    state.score = score;
+    state.gradeTitle = grade.title;
     el.scoreBox.style.setProperty("--p", String(Math.round(ratio * 100)));
     el.resultTitle.textContent = grade.title;
     el.gradeMsg.textContent = grade.msg;
@@ -611,13 +617,65 @@
     return ok;
   }
 
-  function onShare() {
+  function shareMessage(withUrl) {
     var url = shareUrl();
-    var text = "한국 성씨·역사 미스터리 퀴즈 (" + total() + "문제·2분)\n" + url;
+    var text;
+    if (state.finished) {
+      // 결과 화면에서는 점수·등급을 앞세운 문구를 공유한다(2026-12-09 요청).
+      text =
+        "史 한국 성씨·역사 미스터리 퀴즈 " +
+        state.score +
+        "점(" +
+        state.gradeTitle +
+        ")! 너도 몇 문제 맞히는지 풀어봐";
+    } else {
+      text = "史 한국 성씨·역사 미스터리 퀴즈 " + total() + "문제·2분";
+    }
+    return withUrl ? text + " 👉 " + url : text;
+  }
 
+  function copyShare(text) {
     copyText(text).then(function (ok) {
       if (ok) {
-        toast("퀴즈 링크를 복사했습니다. 카톡·카페에 붙여넣어 보세요!");
+        toast(state.finished
+          ? "점수와 공유 문구를 복사했습니다. 카톡에 붙여넣어 보세요!"
+          : "퀴즈 링크를 복사했습니다. 카톡·카페에 붙여넣어 보세요!");
+      } else {
+        el.shareUrl.value = shareUrl();
+        el.shareFallback.classList.add("is-open");
+        el.shareUrl.focus();
+        el.shareUrl.select();
+        toast("주소를 길게 눌러 복사해 주세요.");
+      }
+    });
+  }
+
+  function onShare() {
+    var url = shareUrl();
+
+    // 1순위: 모바일 공유 시트(카톡·문자·SNS) — 지원하지 않거나 실패하면 복사로 이어진다.
+    if (navigator.share) {
+      navigator
+        .share({
+          title: "史 한국 성씨·역사 미스터리 퀴즈",
+          text: shareMessage(false),
+          url: url
+        })
+        .catch(function (err) {
+          if (err && err.name === "AbortError") return; // 사용자가 공유를 취소한 경우
+          copyShare(shareMessage(true));
+        });
+      return;
+    }
+
+    copyShare(shareMessage(true));
+  }
+
+  function onShareUrlOnly() {
+    var url = shareUrl();
+    copyText(url).then(function (ok) {
+      if (ok) {
+        toast("퀴즈 주소만 복사했습니다.");
       } else {
         el.shareUrl.value = url;
         el.shareFallback.classList.add("is-open");
@@ -653,6 +711,8 @@
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     document.getElementById("btn-again").addEventListener("click", startQuiz);
     document.getElementById("btn-share").addEventListener("click", onShare);
+    var btnShareUrl = document.getElementById("btn-share-url");
+    if (btnShareUrl) btnShareUrl.addEventListener("click", onShareUrlOnly);
 
     document.addEventListener("keydown", function (e) {
       var active = document.getElementById("screen-quiz").classList.contains("is-active");
