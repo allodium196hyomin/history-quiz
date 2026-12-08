@@ -25,9 +25,9 @@
 <meta name="twitter:description" content="내 성씨·본관을 넣으면 그 가문의 미스터리와 영상이 바로. 김·이·박 45%의 비밀부터 12문제·2분.">
 <meta name="twitter:image" content="https://allodium196hyomin.github.io/history-quiz/assets/og.png">
 
-<link rel="icon" href="assets/favicon.png?v=20261209b" type="image/png" sizes="64x64">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261209b">
-<link rel="stylesheet" href="assets/style.css?v=20261209b">
+<link rel="icon" href="assets/favicon.png?v=20261209c" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261209c">
+<link rel="stylesheet" href="assets/style.css?v=20261209c">
 </head>
 <body>
 
@@ -41,44 +41,63 @@
 
   <!-- ===== 시작 화면 ===== -->
   <section class="screen is-active" id="screen-start" aria-labelledby="start-title">
-    <div class="hero">
-      <div class="big-seal" aria-hidden="true">史</div>
-      <p class="kicker" id="kicker">史 역사탐구 · 12문 12답</p>
+
+    <!-- 1) 퀴즈 풀기 — 대문 맨 위. 검색 결과가 나와도 절대 아래로 밀리지 않는다. -->
+    <section class="hero-cta" aria-labelledby="start-title">
+      <p class="block-kicker">
+        <span class="step-no" aria-hidden="true">1</span>퀴즈 풀기<span class="bkn" id="kicker">史 역사탐구 · 12문 12답</span>
+      </p>
       <h1 id="start-title">한국 성씨·역사<br>미스터리 퀴즈</h1>
       <p class="sub" id="start-sub">한국인 절반이 김·이·박인 이유부터 베트남 왕자가 세운 이씨, 만주에 남은 박씨까지.</p>
 
       <div class="chips">
-        <span class="chip seal">총 <b id="chip-count">12</b>문제</span>
+        <span class="chip chip-accent">총 <b id="chip-count">12</b>문제</span>
         <span class="chip">약 2분</span>
         <span class="chip">4지선다</span>
       </div>
-    </div>
 
-    <!-- 내 성씨·본관 찾기 -->
+      <button class="btn btn-primary btn-start" id="btn-start" type="button">퀴즈 시작하기</button>
+      <p class="cta-note">보기를 고르면 바로 정답과 해설이 나오고,<br>그 이야기를 다룬 영상으로 넘어갈 수 있습니다.</p>
+    </section>
+
+    <!-- 2) 내 성씨·본관 찾기 -->
     <section class="find" id="find" aria-labelledby="find-title">
-      <p class="find-kicker">먼저 내 성씨부터</p>
+      <p class="block-kicker"><span class="step-no" aria-hidden="true">2</span>내 성씨부터</p>
       <h2 class="find-title" id="find-title">내 성씨·본관 찾아보기</h2>
-      <p class="find-sub">성씨나 본관을 넣으면 그 가문의 이야기와 영상이 바로 나옵니다.</p>
+      <p class="find-sub">성씨나 본관을 넣으면 그 가문의 인구·계통과 영상이 아래에 펼쳐집니다.</p>
       <form class="find-form" id="find-form" role="search">
         <label class="sr-only" for="find-input">성씨나 본관</label>
         <input class="find-input" id="find-input" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" placeholder="예: 박, 밀양 박씨, 정">
         <button class="find-go" type="submit">찾기</button>
       </form>
       <div class="find-chips" id="find-chips"></div>
-      <div class="find-out" id="find-out" aria-live="polite"></div>
-      <p class="find-caveat">※ 같은 성씨라도 본관과 계통이 다르면 조상이 다릅니다. 성씨는 이름, 본관은 가문의 갈래입니다. 인구는 통계청 2015년 인구주택총조사 기준입니다.</p>
+      <p class="find-hint" id="find-hint" hidden>성씨 한 글자(예: 박)나 본관(예: 밀양)을 넣어 보세요.</p>
+      <p class="find-caveat">※ 같은 성씨라도 본관이 다르면 조상이 다릅니다. 인구는 통계청 2015년 인구주택총조사 기준입니다.</p>
     </section>
 
-    <div class="start-actions">
-      <button class="btn btn-primary" id="btn-start" type="button">퀴즈 시작하기</button>
-    </div>
-    <p class="note">보기를 고르면 바로 정답과 해설이 나오고,<br>그 이야기를 다룬 영상으로 넘어갈 수 있습니다.</p>
+    <!-- 검색 결과 — 상단 두 블록 아래(스크롤 영역)에만 펼쳐진다 -->
+    <section class="find-results" id="find-results" aria-labelledby="find-results-title" hidden>
+      <div class="find-results-head">
+        <h2 id="find-results-title">검색 결과</h2>
+        <button class="find-results-close" id="find-results-close" type="button">접기 ▴</button>
+      </div>
+      <div class="find-out" id="find-out" aria-live="polite"></div>
+    </section>
+
+    <!-- 3) 영상 보기 — 대문의 영상 목록은 항상 하단 -->
+    <section class="videos-home" id="videos-home" aria-labelledby="videos-home-title">
+      <p class="block-kicker"><span class="step-no" aria-hidden="true">3</span>이어서 보기</p>
+      <h2 class="find-title" id="videos-home-title">영상 보기</h2>
+      <p class="find-sub">퀴즈에 나온 이야기를 1분 영상으로. 아직 못 본 편부터 이어서 보세요.</p>
+      <ul class="video-list" id="home-videos"></ul>
+      <a class="btn btn-ghost" href="https://www.youtube.com/@allodium_history" target="_blank" rel="noopener">📺 ‘역사탐구’ 채널 영상 더 보기</a>
+    </section>
 
     <div class="howto">
       <h2>이렇게 진행됩니다</h2>
       <ul>
-        <li>내 성씨를 먼저 찾아보거나, 바로 퀴즈를 시작해도 됩니다.</li>
-        <li>한 문제씩 총 12문제. 정답을 고르면 바로 채점됩니다.</li>
+        <li>맨 위 <b>퀴즈 시작하기</b>를 누르면 바로 시작합니다. 내 성씨를 먼저 찾아봐도 됩니다.</li>
+        <li>한 문제씩 총 <span id="howto-count">12</span>문제. 정답을 고르면 바로 채점됩니다.</li>
         <li>해설 2~3줄과 함께 <b>[▶ 이 이야기 영상으로 보기]</b> 버튼이 나옵니다.</li>
         <li>마지막에 점수·등급이 나오고, 공유 버튼으로 점수와 함께 카톡·문자로 보낼 수 있습니다.</li>
       </ul>
@@ -137,8 +156,9 @@
 
       <div class="video-list-wrap">
         <h2 id="video-list-title">이번에 나온 12개의 이야기</h2>
-        <p class="hint">내가 푼 문제의 영상입니다. 아직 안 본 이야기는 눌러서 바로 보세요.</p>
+        <p class="hint" id="video-list-hint">내가 푼 문제의 영상입니다. 아직 안 본 이야기는 눌러서 바로 보세요.</p>
         <ul class="video-list" id="video-list"></ul>
+        <a class="btn btn-ghost" id="btn-channel-2" href="https://www.youtube.com/@allodium_history" target="_blank" rel="noopener">📺 ‘역사탐구’ 채널 영상 더 보기</a>
       </div>
     </div>
   </section>
@@ -150,14 +170,21 @@
   </footer>
 </main>
 
+<div class="dock" id="quiz-dock" hidden>
+  <div class="dock-inner">
+    <span class="dock-text"><b>퀴즈 풀기</b><span id="dock-meta">총 12문제 · 약 2분</span></span>
+    <button class="btn btn-primary" id="btn-start-dock" type="button">시작</button>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <noscript>
   <div class="wrap"><p>이 퀴즈는 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></div>
 </noscript>
 
-<script src="data/questions.js?v=20261209b"></script>
-<script src="data/surnames.js?v=20261209b"></script>
-<script src="assets/app.js?v=20261209b"></script>
+<script src="data/questions.js?v=20261209c"></script>
+<script src="data/surnames.js?v=20261209c"></script>
+<script src="assets/app.js?v=20261209c"></script>
 </body>
 </html>

@@ -18,7 +18,7 @@
 
   var data = null;
   var sdata = null;
-  var state = { index: 0, answers: [], locked: false, finished: false, score: 0, gradeTitle: "" };
+  var state = { index: 0, answers: [], locked: false, finished: false, score: 0, gradeTitle: "", heroVisible: true };
 
   var el = {};
   var toastTimer = null;
@@ -62,7 +62,38 @@
       var node = document.getElementById(id);
       if (node) node.classList.toggle("is-active", id === screenId);
     });
+    syncDock();
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  /* ---------- 하단 고정 CTA ----------
+     대문 맨 위의 퀴즈 카드가 스크롤로 화면을 벗어나면, 하단에 같은 버튼을 띄워
+     검색 결과를 보는 중에도 퀴즈를 바로 시작할 수 있게 한다. */
+
+  function syncDock() {
+    if (!el.dock) return;
+    var onStart = document.getElementById("screen-start").classList.contains("is-active");
+    var show = onStart && state.heroVisible === false;
+    el.dock.hidden = !show;
+    document.body.classList.toggle("has-dock", show);
+  }
+
+  function initDock() {
+    el.dock = document.getElementById("quiz-dock");
+    if (!el.dock) return;
+    var dockBtn = document.getElementById("btn-start-dock");
+    if (dockBtn) dockBtn.addEventListener("click", startQuiz);
+
+    var cta = document.querySelector("#screen-start .hero-cta");
+    if (!cta || !("IntersectionObserver" in window)) return;
+    var io = new IntersectionObserver(
+      function (entries) {
+        state.heroVisible = entries[0].isIntersecting;
+        syncDock();
+      },
+      { threshold: 0, rootMargin: "-8px 0px 0px 0px" }
+    );
+    io.observe(cta);
   }
 
   function toast(message) {
@@ -103,8 +134,34 @@
     if (sub && data.subtitle) sub.textContent = data.subtitle;
     var kicker = document.getElementById("kicker");
     if (kicker) kicker.textContent = "史 역사탐구 · " + total() + "문 " + total() + "답";
+    var howtoCount = document.getElementById("howto-count");
+    if (howtoCount) howtoCount.textContent = String(total());
+    var dockMeta = document.getElementById("dock-meta");
+    if (dockMeta) dockMeta.textContent = "총 " + total() + "문제 · 약 2분";
     var listTitle = document.getElementById("video-list-title");
     if (listTitle) listTitle.textContent = "이번에 나온 " + total() + "개의 이야기";
+    renderHomeVideos();
+  }
+
+  /* 대문 하단 ‘3) 영상 보기’ — 추천 영상 목록 */
+  function renderHomeVideos() {
+    if (!el.homeVideos || !sdata || !sdata.recommend || !sdata.recommend.length) return;
+    el.homeVideos.innerHTML = "";
+    sdata.recommend.slice(0, 4).forEach(function (r) {
+      var li = document.createElement("li");
+      var a = node("a", "video-item");
+      a.href = r.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.appendChild(node("span", "ep", r.episode || "영상"));
+      var t = node("span", "vt");
+      t.appendChild(node("b", null, r.title));
+      if (r.why) t.appendChild(node("small", null, r.why));
+      a.appendChild(t);
+      a.appendChild(node("span", "vs-arrow", "▶"));
+      li.appendChild(a);
+      el.homeVideos.appendChild(li);
+    });
   }
 
   function startQuiz() {
@@ -279,8 +336,16 @@
     el.resultTitle.textContent = grade.title;
     el.gradeMsg.textContent = grade.msg;
 
-    el.videoList.innerHTML = "";
+    var missed = [];
+    var hit = [];
     data.questions.forEach(function (q, i) {
+      (state.answers[i] === q.answer ? hit : missed).push(i);
+    });
+
+    el.videoList.innerHTML = "";
+
+    var addRow = function (i) {
+      var q = data.questions[i];
       var li = document.createElement("li");
       var a = document.createElement("a");
       a.className = "video-item";
@@ -305,7 +370,31 @@
       a.appendChild(vs);
       li.appendChild(a);
       el.videoList.appendChild(li);
-    });
+    };
+
+    var addDivider = function (text) {
+      var li = document.createElement("li");
+      li.className = "video-divider";
+      li.textContent = text;
+      el.videoList.appendChild(li);
+    };
+
+    // 틀린 문제의 영상부터 — 결과 화면에서 자연스럽게 영상으로 이어지게 한다.
+    if (missed.length && hit.length) addDivider("틀린 " + missed.length + "문제의 이야기");
+    missed.forEach(addRow);
+    if (missed.length && hit.length) addDivider("맞힌 " + hit.length + "문제의 이야기");
+    hit.forEach(addRow);
+
+    if (el.videoListTitle) {
+      el.videoListTitle.textContent = missed.length
+        ? "틀린 " + missed.length + "문제, 이 영상부터"
+        : total() + "문제 전부, 이 이야기들에서 나왔습니다";
+    }
+    if (el.videoListHint) {
+      el.videoListHint.textContent = missed.length
+        ? "틀린 문제의 영상부터 보면 다음엔 훨씬 쉬워집니다. 맞힌 문제 영상은 아래에 이어집니다."
+        : "전부 맞혔습니다. 영상으로 한 번 더 보면 오래 남습니다.";
+    }
 
     el.shareFallback.classList.remove("is-open");
     show("screen-result");
@@ -529,13 +618,53 @@
     );
   }
 
+  function resultTitle(result) {
+    if (result.kind === "surname") return "‘" + result.ch + "’씨 — 인구·본관·영상";
+    if (result.kind === "clan") {
+      var first = result.entries[0];
+      return result.entries.length > 1 ? first.name + " 외 " + (result.entries.length - 1) + "건" : first.name;
+    }
+    if (result.kind === "bonGwan") return "‘" + result.bg + "’ 본관 검색 결과";
+    return "검색 결과";
+  }
+
   function runFind(raw, scroll) {
     if (!el.findOut) return;
     var result = search(raw);
+
+    // 빈 입력: 결과판을 열지 않고 입력칸 아래에 한 줄 안내만 보여 준다.
+    if (result.kind === "empty") {
+      if (el.findResults) el.findResults.hidden = true;
+      if (el.findHint) el.findHint.hidden = false;
+      el.findOut.innerHTML = "";
+      return;
+    }
+
+    if (el.findHint) el.findHint.hidden = true;
     renderFind(result);
-    if (scroll && result.kind !== "empty" && el.findOut.firstChild) {
+
+    if (el.findResults) {
+      if (el.findResultsTitle) el.findResultsTitle.textContent = resultTitle(result);
+      el.findResults.hidden = false;
+    }
+
+    if (scroll && el.findResults && el.findResults.firstChild) {
       window.requestAnimationFrame(function () {
-        el.findOut.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        el.findResults.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
+  }
+
+  function initFindPanel() {
+    el.findResults = document.getElementById("find-results");
+    el.findResultsTitle = document.getElementById("find-results-title");
+    el.findResultsClose = document.getElementById("find-results-close");
+    el.findHint = document.getElementById("find-hint");
+    if (el.findResultsClose) {
+      el.findResultsClose.addEventListener("click", function () {
+        if (el.findResults) el.findResults.hidden = true;
+        var box = document.getElementById("find");
+        if (box) box.scrollIntoView({ behavior: "smooth", block: "start" });
       });
     }
   }
@@ -704,9 +833,15 @@
     el.resultTitle = document.getElementById("result-title");
     el.gradeMsg = document.getElementById("grade-msg");
     el.videoList = document.getElementById("video-list");
+    el.videoListTitle = document.getElementById("video-list-title");
+    el.videoListHint = document.getElementById("video-list-hint");
+    el.homeVideos = document.getElementById("home-videos");
     el.shareFallback = document.getElementById("share-fallback");
     el.shareUrl = document.getElementById("share-url");
     el.toast = document.getElementById("toast");
+
+    initDock();
+    initFindPanel();
 
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     document.getElementById("btn-again").addEventListener("click", startQuiz);
@@ -715,8 +850,7 @@
     if (btnShareUrl) btnShareUrl.addEventListener("click", onShareUrlOnly);
 
     document.addEventListener("keydown", function (e) {
-      var active = document.getElementById("screen-quiz").classList.contains("is-active");
-      if (!active) return;
+      var active = document.getElementById("screen-quiz").classList.contains("is-active");      if (!active) return;
       if (!state.locked && /^[1-4]$/.test(e.key)) {
         var idx = parseInt(e.key, 10) - 1;
         if (idx < data.questions[state.index].options.length) {
