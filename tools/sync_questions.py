@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 JSON_PATH = ROOT / "data" / "questions.json"
 JS_PATH = ROOT / "data" / "questions.js"
 
-YT = re.compile(r"^https://youtube\.com/shorts/[A-Za-z0-9_-]{11}$")
+YT = re.compile(r"^https://(?:youtube\.com/shorts/|youtu\.be/)[A-Za-z0-9_-]{11}$")
 FORBIDDEN = ["박효민", "06566", "서초대로", "6258-5072", "allodium196@gmail"]
 
 
@@ -49,13 +49,13 @@ def main():
         url = v.get("url", "")
         if not YT.match(url):
             errors.append(f"{tag}: 유튜브 링크 형식 오류 {url!r}")
-        if url in urls:
-            errors.append(f"{tag}: 영상 링크 중복 {url}")
         urls.add(url)
         if not v.get("title"):
             errors.append(f"{tag}: 영상 제목 없음")
         if len(q.get("explanation", "")) < 40:
             errors.append(f"{tag}: 해설이 너무 짧습니다")
+        if not isinstance(q.get("set"), int):
+            errors.append(f"{tag}: set(세트 번호) 없음")
 
     blob = json.dumps(data, ensure_ascii=False)
     for word in FORBIDDEN:
@@ -73,6 +73,22 @@ def main():
         if used > cap:
             errors.append(f"정답 {idx + 1}번이 {used}문항 — 문항당 {cap}개를 넘지 않게 섞어 주세요")
 
+    # 10문항씩 세트로 나눠 출제 — 세트마다 정답이 고르게 퍼져야 한다.
+    sets = {}
+    for q in qs:
+        if isinstance(q.get("set"), int):
+            sets.setdefault(q["set"], []).append(q)
+    round_size = data.get("roundSize")
+    for sid in sorted(sets):
+        group = sets[sid]
+        if round_size and len(group) != round_size:
+            errors.append(f"세트 {sid}: {len(group)}문항 — roundSize({round_size})와 다릅니다")
+        dist = [sum(1 for x in group if x.get("answer") == i) for i in range(4)]
+        if group and (max(dist) > 3 or min(dist) < 2):
+            errors.append(f"세트 {sid}: 정답 분포 {dist} — 세트마다 고르게 섞어 주세요")
+        if len({x.get("video", {}).get("url") for x in group}) < len(group) // 2:
+            errors.append(f"세트 {sid}: 영상 링크가 너무 겹칩니다")
+
     if errors:
         print("검사 실패:")
         for e in errors:
@@ -87,7 +103,9 @@ def main():
         + ";\n"
     )
     JS_PATH.write_text(js, encoding="utf-8")
-    print(f"OK — {len(qs)}문항, data/questions.js 갱신 완료")
+    print(f"OK — {len(qs)}문항({len(sets)}세트), data/questions.js 갱신 완료")
+    for sid in sorted(sets):
+        print(f"  세트 {sid}: {len(sets[sid])}문항")
     return 0
 
 

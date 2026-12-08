@@ -18,7 +18,18 @@
 
   var data = null;
   var sdata = null;
-  var state = { index: 0, answers: [], locked: false, finished: false, score: 0, gradeTitle: "", heroVisible: true };
+  var state = {
+    index: 0,
+    answers: [],
+    round: [],
+    setId: 1,
+    setsPlayed: [],
+    locked: false,
+    finished: false,
+    score: 0,
+    gradeTitle: "",
+    heroVisible: true
+  };
 
   var el = {};
   var toastTimer = null;
@@ -53,7 +64,38 @@
       });
   }
 
-  function total() { return data.questions.length; }
+  function roundSize() {
+    return (data && data.roundSize) || 10;
+  }
+
+  function total() { return state.round.length || roundSize(); }
+
+  function setIds() {
+    var ids = [];
+    data.questions.forEach(function (q) {
+      var id = q.set || 1;
+      if (ids.indexOf(id) < 0) ids.push(id);
+    });
+    return ids.sort(function (a, b) { return a - b; });
+  }
+
+  // 아직 안 푼 세트부터. 세 세트를 다 돌면 처음 세트로 돌아간다.
+  function nextSetId() {
+    var ids = setIds();
+    for (var i = 0; i < ids.length; i++) {
+      if (state.setsPlayed.indexOf(ids[i]) < 0) return ids[i];
+    }
+    state.setsPlayed = [];
+    return ids[0];
+  }
+
+  function unseenCount() {
+    var n = 0;
+    data.questions.forEach(function (q) {
+      if (state.setsPlayed.indexOf(q.set || 1) < 0) n++;
+    });
+    return n;
+  }
 
   /* ---------- helpers ---------- */
 
@@ -135,11 +177,9 @@
     var kicker = document.getElementById("kicker");
     if (kicker) kicker.textContent = "史 역사탐구 · " + total() + "문 " + total() + "답";
     var howtoCount = document.getElementById("howto-count");
-    if (howtoCount) howtoCount.textContent = String(total());
+    if (howtoCount) howtoCount.textContent = String(roundSize());
     var dockMeta = document.getElementById("dock-meta");
-    if (dockMeta) dockMeta.textContent = "총 " + total() + "문제 · 약 2분";
-    var listTitle = document.getElementById("video-list-title");
-    if (listTitle) listTitle.textContent = "이번에 나온 " + total() + "개의 이야기";
+    if (dockMeta) dockMeta.textContent = "총 " + roundSize() + "문제 · 약 2분";
     renderHomeVideos();
   }
 
@@ -165,34 +205,56 @@
   }
 
   function startQuiz() {
+    if (!data || !data.questions || !data.questions.length) return;
+    var setId = nextSetId();
+    var round = data.questions.filter(function (q) { return (q.set || 1) === setId; });
+    if (!round.length) round = data.questions.slice(0, roundSize());
+    if (state.setsPlayed.indexOf(setId) < 0) state.setsPlayed.push(setId);
+
+    state.round = round;
+    state.setId = setId;
     state.index = 0;
-    state.answers = new Array(total()).fill(null);
+    state.answers = new Array(round.length).fill(null);
     state.locked = false;
     state.finished = false;
     state.score = 0;
     state.gradeTitle = "";
+    if (state.advanceTimer) { window.clearTimeout(state.advanceTimer); state.advanceTimer = null; }
     renderQuestion();
     show("screen-quiz");
   }
 
-  /* ---------- question ---------- */
+  /* ---------- question ----------
+     풀이 중에는 정답·해설을 보여 주지 않는다. 답을 고르면 바로 다음 문제로 넘어가고,
+     정답 공개는 마지막 결과 화면에서 한꺼번에 한다. */
 
   function renderQuestion() {
-    var q = data.questions[state.index];
-    state.locked = false;
+    var q = state.round[state.index];
+    var picked = state.answers[state.index];
+    var last = state.index === total() - 1;
 
     el.progressLabel.textContent = "문제 " + (state.index + 1) + " / " + total();
     el.qTheme.textContent = q.theme || "역사 미스터리";
     el.qNo.textContent = "Q" + (state.index + 1);
     el.qText.textContent = q.question;
 
+    // 힌트: 정답 대신 그 이야기를 다룬 영상으로 연결
+    if (el.qHint) {
+      el.qHint.href = q.video.url;
+      el.qHint.setAttribute("aria-label", "힌트 영상 보기: " + q.video.title);
+    }
+    if (el.qHintTitle) {
+      el.qHintTitle.textContent = (q.video.episode ? q.video.episode + " " : "") + q.video.title;
+    }
+
     el.options.innerHTML = "";
     q.options.forEach(function (text, i) {
       var li = document.createElement("li");
       var btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "option";
+      btn.className = "option" + (picked === i ? " is-picked" : "");
       btn.setAttribute("data-index", String(i));
+      btn.setAttribute("aria-pressed", picked === i ? "true" : "false");
 
       var mark = document.createElement("span");
       mark.className = "opt-mark";
@@ -209,13 +271,19 @@
       btn.appendChild(mark);
       btn.appendChild(label);
       btn.appendChild(flag);
-      btn.addEventListener("click", function () { select(i); });
+      btn.addEventListener("click", function () { pick(i); });
 
       li.appendChild(btn);
       el.options.appendChild(li);
     });
 
-    el.feedbackSlot.innerHTML = "";
+    if (el.btnPrev) el.btnPrev.disabled = state.index === 0;
+    if (el.btnNext) {
+      el.btnNext.textContent = last ? "결과 보기" : "다음 →";
+      el.btnNext.disabled = picked == null;
+    }
+    if (el.lastNote) el.lastNote.hidden = !(last && picked == null);
+
     updateProgress();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -225,96 +293,55 @@
     for (var i = 0; i < state.answers.length; i++) {
       if (state.answers[i] !== null) answered++;
     }
-    var filled = state.index + (state.locked ? 1 : 0);
-    var percent = Math.round((filled / total()) * 100);
+    var percent = Math.round((answered / total()) * 100);
     el.progressFill.style.width = percent + "%";
-    el.progressCount.textContent = percent + "%";
+    el.progressCount.textContent = answered + " / " + total();
     el.progressBar.setAttribute("aria-valuemax", String(total()));
     el.progressBar.setAttribute("aria-valuenow", String(answered));
+    el.progressBar.setAttribute("aria-valuetext", total() + "문제 중 " + answered + "문제 답함");
   }
 
   function correctCount() {
     return state.answers.reduce(function (acc, value, i) {
-      return acc + (value === data.questions[i].answer ? 1 : 0);
+      return acc + (value === state.round[i].answer ? 1 : 0);
     }, 0);
   }
 
-  function select(choice) {
-    if (state.locked) return;
-    state.locked = true;
+  // 보기를 고른다 = 답만 기록하고 바로 다음 문제로 넘어간다.
+  function pick(choice) {
     state.answers[state.index] = choice;
 
-    var q = data.questions[state.index];
-    var isRight = choice === q.answer;
-
     Array.prototype.forEach.call(el.options.querySelectorAll(".option"), function (btn, i) {
-      btn.disabled = true;
-      if (i === q.answer) {
-        btn.classList.add("is-correct");
-        btn.querySelector(".opt-flag").textContent = "정답";
-      } else if (i === choice) {
-        btn.classList.add("is-wrong");
-        btn.querySelector(".opt-flag").textContent = "내 선택";
-      } else {
-        btn.classList.add("is-dim");
-      }
+      var on = i === choice;
+      btn.classList.toggle("is-picked", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
     });
 
-    renderFeedback(q, isRight, choice);
     updateProgress();
+    if (el.btnNext) el.btnNext.disabled = false;
+    if (el.lastNote) el.lastNote.hidden = true;
+
+    var at = state.index;
+    if (at < total() - 1) {
+      if (state.advanceTimer) window.clearTimeout(state.advanceTimer);
+      state.advanceTimer = window.setTimeout(function () {
+        state.advanceTimer = null;
+        if (state.index === at) goTo(at + 1);
+      }, 280);
+    }
   }
 
-  function renderFeedback(q, isRight, choice) {
-    var box = document.createElement("div");
-    box.className = "feedback " + (isRight ? "ok" : "no");
+  function goTo(index) {
+    if (state.advanceTimer) { window.clearTimeout(state.advanceTimer); state.advanceTimer = null; }
+    if (index < 0 || index >= total()) return;
+    state.index = index;
+    renderQuestion();
+  }
 
-    var head = document.createElement("p");
-    head.className = "feedback-head";
-    var mark = document.createElement("span");
-    mark.className = "mark";
-    mark.setAttribute("aria-hidden", "true");
-    mark.textContent = isRight ? "✓" : "✕";
-    var headText = document.createElement("span");
-    headText.textContent = isRight
-      ? "정답입니다!"
-      : "아쉽습니다. 정답은 " + (MARKS[q.answer] || String(q.answer + 1)) + "번";
-    head.appendChild(mark);
-    head.appendChild(headText);
-
-    var exp = document.createElement("p");
-    exp.className = "exp";
-    exp.textContent = q.explanation;
-
-    var video = document.createElement("a");
-    video.className = "btn btn-video";
-    video.href = q.video.url;
-    video.target = "_blank";
-    video.rel = "noopener";
-    video.textContent = "▶ 이 이야기 영상으로 보기";
-    video.setAttribute("aria-label", "유튜브 영상으로 보기: " + q.video.title);
-
-    var next = document.createElement("button");
-    next.type = "button";
-    next.className = "btn btn-primary";
-    next.id = "btn-next";
-    var last = state.index === total() - 1;
-    next.textContent = last ? "결과 보기" : "다음 문제";
-    next.addEventListener("click", function () {
-      if (last) finish();
-      else { state.index += 1; renderQuestion(); }
-    });
-
-    box.appendChild(head);
-    box.appendChild(exp);
-    box.appendChild(video);
-    box.appendChild(next);
-
-    el.feedbackSlot.innerHTML = "";
-    el.feedbackSlot.appendChild(box);
-
-    window.requestAnimationFrame(function () {
-      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
+  function nextStep() {
+    if (state.answers[state.index] == null) return;
+    if (state.index === total() - 1) finish();
+    else goTo(state.index + 1);
   }
 
   /* ---------- result ---------- */
@@ -338,62 +365,86 @@
 
     var missed = [];
     var hit = [];
-    data.questions.forEach(function (q, i) {
+    state.round.forEach(function (q, i) {
       (state.answers[i] === q.answer ? hit : missed).push(i);
     });
 
-    el.videoList.innerHTML = "";
+    // 문항별 정답·오답·해설·영상을 마지막에 한꺼번에 공개한다.
+    el.reviewList.innerHTML = "";
 
-    var addRow = function (i) {
-      var q = data.questions[i];
+    var addReview = function (i) {
+      var q = state.round[i];
+      var mine = state.answers[i];
+      var ok = mine === q.answer;
+
       var li = document.createElement("li");
-      var a = document.createElement("a");
-      a.className = "video-item";
+      li.className = "review-item " + (ok ? "is-ok" : "is-no");
+
+      var head = node("div", "review-head");
+      head.appendChild(node("span", "rev-no", "Q" + (i + 1)));
+      if (q.theme) head.appendChild(node("span", "rev-theme", q.theme));
+      head.appendChild(node("span", "rev-flag", ok ? "정답" : "오답"));
+      li.appendChild(head);
+
+      li.appendChild(node("p", "rev-q", q.question));
+
+      var mineLine = node("p", "rev-pick");
+      mineLine.appendChild(node("b", null, "내 답 "));
+      mineLine.appendChild(
+        node("span", null, mine == null ? "고르지 않음" : (MARKS[mine] || String(mine + 1)) + " " + q.options[mine])
+      );
+      li.appendChild(mineLine);
+
+      if (!ok) {
+        var right = node("p", "rev-correct");
+        right.appendChild(node("b", null, "정답 "));
+        right.appendChild(node("span", null, (MARKS[q.answer] || String(q.answer + 1)) + " " + q.options[q.answer]));
+        li.appendChild(right);
+      }
+
+      li.appendChild(node("p", "rev-exp", q.explanation));
+
+      var a = node("a", "rev-video");
       a.href = q.video.url;
       a.target = "_blank";
       a.rel = "noopener";
-
-      var ep = document.createElement("span");
-      ep.className = "ep";
-      ep.textContent = q.video.episode || "영상";
-
-      var vt = document.createElement("span");
-      vt.className = "vt";
-      vt.textContent = q.video.title;
-
-      var vs = document.createElement("span");
-      vs.className = "vs " + (state.answers[i] === q.answer ? "ok" : "no");
-      vs.setAttribute("aria-label", state.answers[i] === q.answer ? "맞힌 문제" : "틀린 문제");
-
-      a.appendChild(ep);
-      a.appendChild(vt);
-      a.appendChild(vs);
+      a.setAttribute("aria-label", "유튜브 영상으로 보기: " + q.video.title);
+      a.appendChild(node("span", "rev-ep", q.video.episode || "영상"));
+      a.appendChild(node("span", "rev-vt", q.video.title));
+      a.appendChild(node("span", "rev-play", "▶"));
       li.appendChild(a);
-      el.videoList.appendChild(li);
+
+      el.reviewList.appendChild(li);
     };
 
     var addDivider = function (text) {
       var li = document.createElement("li");
-      li.className = "video-divider";
+      li.className = "review-divider";
       li.textContent = text;
-      el.videoList.appendChild(li);
+      el.reviewList.appendChild(li);
     };
 
-    // 틀린 문제의 영상부터 — 결과 화면에서 자연스럽게 영상으로 이어지게 한다.
     if (missed.length && hit.length) addDivider("틀린 " + missed.length + "문제의 이야기");
-    missed.forEach(addRow);
+    missed.forEach(addReview);
     if (missed.length && hit.length) addDivider("맞힌 " + hit.length + "문제의 이야기");
-    hit.forEach(addRow);
+    hit.forEach(addReview);
 
-    if (el.videoListTitle) {
-      el.videoListTitle.textContent = missed.length
-        ? "틀린 " + missed.length + "문제, 이 영상부터"
-        : total() + "문제 전부, 이 이야기들에서 나왔습니다";
+    if (el.reviewTitle) {
+      el.reviewTitle.textContent = missed.length
+        ? "틀린 " + missed.length + "문제부터 확인하세요"
+        : total() + "문제 전부 정답입니다";
     }
-    if (el.videoListHint) {
-      el.videoListHint.textContent = missed.length
-        ? "틀린 문제의 영상부터 보면 다음엔 훨씬 쉬워집니다. 맞힌 문제 영상은 아래에 이어집니다."
-        : "전부 맞혔습니다. 영상으로 한 번 더 보면 오래 남습니다.";
+    if (el.reviewHint) {
+      el.reviewHint.textContent = missed.length
+        ? "문항별 내 답·정답·해설과 관련 영상입니다. 틀린 문제 영상부터 보면 다음엔 훨씬 쉽습니다."
+        : "문항별 해설과 관련 영상입니다. 영상으로 한 번 더 보면 오래 남습니다.";
+    }
+
+    if (el.nextNote) {
+      var unseen = unseenCount();
+      el.nextNote.textContent = unseen
+        ? "아직 안 푼 문제가 " + unseen + "개 남았습니다. ‘다른 문제 풀기’를 누르면 새 " + roundSize() + "문제가 나옵니다."
+        : "세 세트를 모두 풀었습니다. ‘다른 문제 풀기’를 누르면 첫 세트부터 다시 나옵니다.";
     }
 
     el.shareFallback.classList.remove("is-open");
@@ -826,15 +877,20 @@
     el.qNo = document.getElementById("q-no");
     el.qText = document.getElementById("q-text");
     el.options = document.getElementById("options");
-    el.feedbackSlot = document.getElementById("feedback-slot");
+    el.qHint = document.getElementById("q-hint");
+    el.qHintTitle = document.getElementById("q-hint-title");
+    el.btnPrev = document.getElementById("btn-prev");
+    el.btnNext = document.getElementById("btn-next");
+    el.lastNote = document.getElementById("q-last-note");
     el.scoreBox = document.getElementById("score-box");
     el.scoreValue = document.getElementById("score-value");
     el.scoreTotal = document.getElementById("score-total");
     el.resultTitle = document.getElementById("result-title");
     el.gradeMsg = document.getElementById("grade-msg");
-    el.videoList = document.getElementById("video-list");
-    el.videoListTitle = document.getElementById("video-list-title");
-    el.videoListHint = document.getElementById("video-list-hint");
+    el.reviewList = document.getElementById("review-list");
+    el.reviewTitle = document.getElementById("review-title");
+    el.reviewHint = document.getElementById("review-hint");
+    el.nextNote = document.getElementById("next-set-note");
     el.homeVideos = document.getElementById("home-videos");
     el.shareFallback = document.getElementById("share-fallback");
     el.shareUrl = document.getElementById("share-url");
@@ -846,25 +902,30 @@
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     document.getElementById("btn-again").addEventListener("click", startQuiz);
     document.getElementById("btn-share").addEventListener("click", onShare);
+    if (el.btnPrev) el.btnPrev.addEventListener("click", function () { goTo(state.index - 1); });
+    if (el.btnNext) el.btnNext.addEventListener("click", nextStep);
     var btnShareUrl = document.getElementById("btn-share-url");
     if (btnShareUrl) btnShareUrl.addEventListener("click", onShareUrlOnly);
 
     document.addEventListener("keydown", function (e) {
-      var active = document.getElementById("screen-quiz").classList.contains("is-active");      if (!active) return;
-      if (!state.locked && /^[1-4]$/.test(e.key)) {
+      var active = document.getElementById("screen-quiz").classList.contains("is-active");
+      if (!active) return;
+      if (/^[1-4]$/.test(e.key)) {
         var idx = parseInt(e.key, 10) - 1;
-        if (idx < data.questions[state.index].options.length) {
+        if (idx < state.round[state.index].options.length) {
           e.preventDefault();
-          select(idx);
+          pick(idx);
         }
         return;
       }
-      if (state.locked && (e.key === "Enter" || e.key === " ")) {
-        var nextBtn = document.getElementById("btn-next");
-        if (nextBtn && document.activeElement === document.body) {
-          e.preventDefault();
-          nextBtn.click();
-        }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        goTo(state.index - 1);
+        return;
+      }
+      if ((e.key === "Enter" || e.key === "ArrowRight") && document.activeElement === document.body) {
+        e.preventDefault();
+        nextStep();
       }
     });
 
