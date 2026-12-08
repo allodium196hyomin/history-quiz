@@ -22,8 +22,8 @@
     index: 0,
     answers: [],
     round: [],
-    setId: 1,
-    setsPlayed: [],
+    level: "medium",
+    askedCount: {},
     locked: false,
     finished: false,
     score: 0,
@@ -70,29 +70,78 @@
 
   function total() { return state.round.length || roundSize(); }
 
-  function setIds() {
-    var ids = [];
-    data.questions.forEach(function (q) {
-      var id = q.set || 1;
-      if (ids.indexOf(id) < 0) ids.push(id);
-    });
-    return ids.sort(function (a, b) { return a - b; });
+  function levels() { return (data && data.levels) || {}; }
+
+  function levelInfo(key) {
+    var conf = levels()[key];
+    if (conf) return conf;
+    var first = Object.keys(levels())[0];
+    return first ? levels()[first] : { label: "중", name: "탐구", mix: { hard: 10 }, note: "" };
   }
 
-  // 아직 안 푼 세트부터. 세 세트를 다 돌면 처음 세트로 돌아간다.
-  function nextSetId() {
-    var ids = setIds();
-    for (var i = 0; i < ids.length; i++) {
-      if (state.setsPlayed.indexOf(ids[i]) < 0) return ids[i];
+  function levelText(key) {
+    var conf = levelInfo(key);
+    return conf.label + "(" + conf.name + ")";
+  }
+
+  function shuffle(list) {
+    var arr = list.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
-    state.setsPlayed = [];
-    return ids[0];
+    return arr;
+  }
+
+  function timesAsked(q) {
+    return state.askedCount[q.id] || 0;
+  }
+
+  /* 난이도 비율대로 한 판(10문항)을 고른다.
+     - 아직 안 푼 문항 → 적게 푼 문항 순으로 앞세운다.
+     - 정답 ①~④가 한 판에 고르게 퍼지도록, 지금까지 가장 적게 나온 번호를 먼저 집는다. */
+  function buildRound(levelKey) {
+    var mix = levelInfo(levelKey).mix;
+    var picked = [];
+    var usedByAnswer = [0, 0, 0, 0];
+
+    Object.keys(mix).forEach(function (tier) {
+      var pool = shuffle(
+        data.questions.filter(function (q) {
+          return q.difficulty === tier && picked.indexOf(q) < 0;
+        })
+      ).sort(function (a, b) {
+        return timesAsked(a) - timesAsked(b);
+      });
+
+      for (var n = 0; n < mix[tier] && pool.length; n++) {
+        var want = Math.min.apply(null, usedByAnswer);
+        var pickAt = -1;
+        for (var i = 0; i < pool.length; i++) {
+          if (usedByAnswer[pool[i].answer] === want) { pickAt = i; break; }
+        }
+        if (pickAt < 0) pickAt = 0;
+        var q = pool.splice(pickAt, 1)[0];
+        usedByAnswer[q.answer] += 1;
+        picked.push(q);
+      }
+    });
+
+    // 아직 자리가 남았으면(난이도 풀이 모자랄 때) 나머지에서 채운다.
+    if (picked.length < roundSize()) {
+      var rest = shuffle(data.questions.filter(function (q) { return picked.indexOf(q) < 0; }))
+        .sort(function (a, b) { return timesAsked(a) - timesAsked(b); });
+      while (picked.length < roundSize() && rest.length) picked.push(rest.shift());
+    }
+
+    return shuffle(picked);
   }
 
   function unseenCount() {
+    var mix = levelInfo(state.level).mix;
     var n = 0;
     data.questions.forEach(function (q) {
-      if (state.setsPlayed.indexOf(q.set || 1) < 0) n++;
+      if (mix[q.difficulty] && !state.askedCount[q.id]) n++;
     });
     return n;
   }
@@ -171,16 +220,49 @@
 
   function renderStart() {
     var count = document.getElementById("chip-count");
-    if (count) count.textContent = String(total());
-    var sub = document.getElementById("start-sub");
-    if (sub && data.subtitle) sub.textContent = data.subtitle;
+    if (count) count.textContent = String(roundSize());
     var kicker = document.getElementById("kicker");
-    if (kicker) kicker.textContent = "史 역사탐구 · " + total() + "문 " + total() + "답";
-    var howtoCount = document.getElementById("howto-count");
-    if (howtoCount) howtoCount.textContent = String(roundSize());
-    var dockMeta = document.getElementById("dock-meta");
-    if (dockMeta) dockMeta.textContent = "총 " + roundSize() + "문제 · 약 2분";
+    if (kicker) kicker.textContent = "史 역사탐구 · " + roundSize() + "문 " + roundSize() + "답";
     renderHomeVideos();
+  }
+
+  /* ---------- 난이도(하·중·상) ---------- */
+
+  var LEVEL_STORE = "hq_level";
+
+  function setLevel(key, persist) {
+    var conf = levels()[key];
+    if (!conf) return;
+    state.level = key;
+
+    Array.prototype.forEach.call(document.querySelectorAll(".level-opt"), function (btn) {
+      var on = btn.getAttribute("data-level") === key;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-checked", on ? "true" : "false");
+    });
+
+    var note = document.getElementById("level-note");
+    if (note) note.textContent = conf.label + "(" + conf.name + ") · " + conf.note;
+
+    var dockMeta = document.getElementById("dock-meta");
+    if (dockMeta) dockMeta.textContent = conf.label + " 난이도 · 총 " + roundSize() + "문제";
+
+    if (persist) {
+      try { window.localStorage.setItem(LEVEL_STORE, key); } catch (e) {}
+    }
+  }
+
+  function initLevel() {
+    var box = document.getElementById("level-pick");
+    if (!box) return;
+    Array.prototype.forEach.call(box.querySelectorAll(".level-opt"), function (btn) {
+      btn.addEventListener("click", function () {
+        setLevel(btn.getAttribute("data-level"), true);
+      });
+    });
+    var saved = "";
+    try { saved = window.localStorage.getItem(LEVEL_STORE) || ""; } catch (e) { saved = ""; }
+    setLevel(levels()[saved] ? saved : (data.defaultLevel || "medium"), false);
   }
 
   /* 대문 하단 ‘3) 영상 보기’ — 추천 영상 목록 */
@@ -206,19 +288,17 @@
 
   function startQuiz() {
     if (!data || !data.questions || !data.questions.length) return;
-    var setId = nextSetId();
-    var round = data.questions.filter(function (q) { return (q.set || 1) === setId; });
+    var round = buildRound(state.level);
     if (!round.length) round = data.questions.slice(0, roundSize());
-    if (state.setsPlayed.indexOf(setId) < 0) state.setsPlayed.push(setId);
 
     state.round = round;
-    state.setId = setId;
     state.index = 0;
     state.answers = new Array(round.length).fill(null);
     state.locked = false;
     state.finished = false;
     state.score = 0;
     state.gradeTitle = "";
+    round.forEach(function (q) { state.askedCount[q.id] = timesAsked(q) + 1; });
     if (state.advanceTimer) { window.clearTimeout(state.advanceTimer); state.advanceTimer = null; }
     renderQuestion();
     show("screen-quiz");
@@ -440,11 +520,15 @@
         : "문항별 해설과 관련 영상입니다. 영상으로 한 번 더 보면 오래 남습니다.";
     }
 
+    if (el.resultLevel) {
+      el.resultLevel.textContent = "난이도 " + levelText(state.level) + " · " + levelInfo(state.level).note;
+    }
+
     if (el.nextNote) {
       var unseen = unseenCount();
       el.nextNote.textContent = unseen
-        ? "아직 안 푼 문제가 " + unseen + "개 남았습니다. ‘다른 문제 풀기’를 누르면 새 " + roundSize() + "문제가 나옵니다."
-        : "세 세트를 모두 풀었습니다. ‘다른 문제 풀기’를 누르면 첫 세트부터 다시 나옵니다.";
+        ? "같은 난이도로 새 " + roundSize() + "문제가 나옵니다. 아직 안 푼 문제를 먼저 냅니다."
+        : "이 난이도의 문제를 한 번씩 다 풀었습니다. 다시 섞어 새 " + roundSize() + "문제가 나옵니다.";
     }
 
     el.shareFallback.classList.remove("is-open");
@@ -887,6 +971,7 @@
     el.scoreTotal = document.getElementById("score-total");
     el.resultTitle = document.getElementById("result-title");
     el.gradeMsg = document.getElementById("grade-msg");
+    el.resultLevel = document.getElementById("result-level");
     el.reviewList = document.getElementById("review-list");
     el.reviewTitle = document.getElementById("review-title");
     el.reviewHint = document.getElementById("review-hint");
@@ -940,10 +1025,14 @@
       sdata = loaded[1];
       if (!data.questions || !data.questions.length) throw new Error("문제 데이터가 비어 있습니다.");
       renderStart();
+      initLevel();
       initFind();
     }).catch(function (err) {
       var sub = document.getElementById("start-sub");
-      if (sub) sub.textContent = "문제를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.";
+      if (sub) {
+        sub.hidden = false;
+        sub.textContent = "문제를 불러오지 못했습니다. 잠시 후 새로고침해 주세요.";
+      }
       if (window.console) console.error("quiz data load failed:", err);
     });
   }

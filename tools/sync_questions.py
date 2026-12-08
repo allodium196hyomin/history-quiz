@@ -56,6 +56,8 @@ def main():
             errors.append(f"{tag}: 해설이 너무 짧습니다")
         if not isinstance(q.get("set"), int):
             errors.append(f"{tag}: set(세트 번호) 없음")
+        if q.get("difficulty") not in ("easy", "medium", "hard"):
+            errors.append(f"{tag}: difficulty(easy/medium/hard) 없음")
 
     blob = json.dumps(data, ensure_ascii=False)
     for word in FORBIDDEN:
@@ -89,6 +91,24 @@ def main():
         if len({x.get("video", {}).get("url") for x in group}) < len(group) // 2:
             errors.append(f"세트 {sid}: 영상 링크가 너무 겹칩니다")
 
+    # 난이도별 라운드 구성 — 하/중/상 비율을 채울 만큼 문항이 있어야 한다.
+    tiers = {t: [q for q in qs if q.get("difficulty") == t] for t in ("easy", "medium", "hard")}
+    levels = data.get("levels") or {}
+    if not levels:
+        errors.append("levels(난이도 설정) 없음")
+    for key, conf in levels.items():
+        mix = conf.get("mix") or {}
+        need = sum(mix.values())
+        if round_size and need != round_size:
+            errors.append(f"난이도 {key}: 라운드 {need}문제 — roundSize({round_size})와 다릅니다")
+        for t, n in mix.items():
+            if t not in tiers:
+                errors.append(f"난이도 {key}: 알 수 없는 tier {t}")
+            elif n > len(tiers[t]):
+                errors.append(f"난이도 {key}: {t} {n}개 필요하지만 {len(tiers[t])}개뿐")
+    if data.get("defaultLevel") not in levels:
+        errors.append("defaultLevel이 levels에 없습니다")
+
     if errors:
         print("검사 실패:")
         for e in errors:
@@ -106,6 +126,8 @@ def main():
     print(f"OK — {len(qs)}문항({len(sets)}세트), data/questions.js 갱신 완료")
     for sid in sorted(sets):
         print(f"  세트 {sid}: {len(sets[sid])}문항")
+    for t in ("easy", "medium", "hard"):
+        print(f"  난이도 {t}: {len(tiers[t])}문항")
     return 0
 
 

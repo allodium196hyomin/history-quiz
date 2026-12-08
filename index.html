@@ -25,9 +25,9 @@
 <meta name="twitter:description" content="내 성씨·본관을 넣으면 그 가문의 미스터리와 영상이 바로. 김·이·박 45%의 비밀부터 30문항 중 10문제·2분.">
 <meta name="twitter:image" content="https://allodium196hyomin.github.io/history-quiz/assets/og.png">
 
-<link rel="icon" href="assets/favicon.png?v=20261209d" type="image/png" sizes="64x64">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261209d">
-<link rel="stylesheet" href="assets/style.css?v=20261209d">
+<link rel="icon" href="assets/favicon.png?v=20261209e" type="image/png" sizes="64x64">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261209e">
+<link rel="stylesheet" href="assets/style.css?v=20261209e">
 </head>
 <body>
 
@@ -45,10 +45,9 @@
     <!-- 1) 퀴즈 풀기 — 대문 맨 위. 검색 결과가 나와도 절대 아래로 밀리지 않는다. -->
     <section class="hero-cta" aria-labelledby="start-title">
       <p class="block-kicker">
-        <span class="step-no" aria-hidden="true">1</span>퀴즈 풀기<span class="bkn" id="kicker">史 역사탐구 · 12문 12답</span>
+        <span class="step-no" aria-hidden="true">1</span>퀴즈 풀기<span class="bkn" id="kicker">史 역사탐구 · 10문 10답</span>
       </p>
       <h1 id="start-title">한국 성씨·역사<br>미스터리 퀴즈</h1>
-      <p class="sub" id="start-sub">한국인 절반이 김·이·박인 이유부터 베트남 왕자가 세운 이씨, 만주에 남은 박씨까지.</p>
 
       <div class="chips">
         <span class="chip chip-accent">총 <b id="chip-count">10</b>문제</span>
@@ -56,8 +55,16 @@
         <span class="chip">4지선다</span>
       </div>
 
+      <div class="level-pick" id="level-pick" role="radiogroup" aria-label="난이도 선택">
+        <button class="level-opt" type="button" role="radio" aria-checked="false" data-level="easy">하<small>입문</small></button>
+        <button class="level-opt is-on" type="button" role="radio" aria-checked="true" data-level="medium">중<small>탐구</small></button>
+        <button class="level-opt" type="button" role="radio" aria-checked="false" data-level="hard">상<small>마스터</small></button>
+      </div>
+      <p class="level-note" id="level-note">중(탐구) · 쉬운·중간 문제 5 + 어려운 문제 5</p>
+
       <button class="btn btn-primary btn-start" id="btn-start" type="button">퀴즈 시작하기</button>
-      <p class="cta-note">답만 고르면 다음 문제로 넘어가고,<br>정답·해설은 마지막 결과 화면에서 한꺼번에 나옵니다.</p>
+      <p class="update-badge"><span aria-hidden="true">🔄</span> 문제는 날마다 업데이트됩니다</p>
+      <p class="cta-error" id="start-sub" hidden></p>
     </section>
 
     <!-- 2) 내 성씨·본관 찾기 -->
@@ -97,7 +104,7 @@
       <h2>이렇게 진행됩니다</h2>
       <ul>
         <li>맨 위 <b>퀴즈 시작하기</b>를 누르면 바로 시작합니다. 내 성씨를 먼저 찾아봐도 됩니다.</li>
-        <li>한 판에 10문제. 전체 30문항을 세 판으로 나눴고, <b>다른 문제 풀기</b>를 누르면 아직 안 푼 10문제가 나옵니다.</li>
+        <li>한 판에 10문제. 난이도(<b>하·중·상</b>)를 고르면 그 비율로 출제되고, <b>다른 문제 풀기</b>를 누르면 아직 안 푼 문제가 먼저 나옵니다.</li>
         <li>정답·해설은 풀이 중에 나오지 않습니다. 막힐 때는 <b>[💡 힌트 — 관련 영상 보기]</b>로 배경 영상을 볼 수 있습니다.</li>
         <li>마지막에 점수·등급과 함께 <b>문항별 정답·오답·해설·영상</b>이 한꺼번에 나오고, 공유 버튼으로 카톡·문자에 보낼 수 있습니다.</li>
       </ul>
@@ -158,6 +165,7 @@
       <p class="grade-kicker">당신의 등급</p>
       <h2 class="grade" id="result-title">등급</h2>
       <p class="grade-msg" id="grade-msg"></p>
+      <p class="result-level" id="result-level"></p>
 
       <div class="result-actions">
         <button class="btn btn-primary" id="btn-share" type="button">📤 퀴즈 점수 공유하기</button>
@@ -189,7 +197,7 @@
 
 <div class="dock" id="quiz-dock" hidden>
   <div class="dock-inner">
-    <span class="dock-text"><b>퀴즈 풀기</b><span id="dock-meta">총 12문제 · 약 2분</span></span>
+    <span class="dock-text"><b>퀴즈 풀기</b><span id="dock-meta">총 10문제 · 약 2분</span></span>
     <button class="btn btn-primary" id="btn-start-dock" type="button">시작</button>
   </div>
 </div>
@@ -200,8 +208,8 @@
   <div class="wrap"><p>이 퀴즈는 자바스크립트가 필요합니다. 브라우저 설정에서 자바스크립트를 켜 주세요.</p></div>
 </noscript>
 
-<script src="data/questions.js?v=20261209d"></script>
-<script src="data/surnames.js?v=20261209d"></script>
-<script src="assets/app.js?v=20261209d"></script>
+<script src="data/questions.js?v=20261209e"></script>
+<script src="data/surnames.js?v=20261209e"></script>
+<script src="assets/app.js?v=20261209e"></script>
 </body>
 </html>
