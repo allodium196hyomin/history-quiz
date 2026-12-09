@@ -81,13 +81,18 @@ def main():
         if isinstance(q.get("set"), int):
             sets.setdefault(q["set"], []).append(q)
     round_size = data.get("roundSize")
-    for sid in sorted(sets):
+    sids = sorted(sets)
+    for sid in sids:
         group = sets[sid]
-        if round_size and len(group) != round_size:
+        if round_size and len(group) != round_size and sid != sids[-1]:
             errors.append(f"세트 {sid}: {len(group)}문항 — roundSize({round_size})와 다릅니다")
         dist = [sum(1 for x in group if x.get("answer") == i) for i in range(4)]
-        if group and (max(dist) > 3 or min(dist) < 2):
-            errors.append(f"세트 {sid}: 정답 분포 {dist} — 세트마다 고르게 섞어 주세요")
+        if group and len(group) == (round_size or 10):
+            if max(dist) > 3 or min(dist) < 2:
+                errors.append(f"세트 {sid}: 정답 분포 {dist} — 세트마다 고르게 섞어 주세요")
+        elif group and max(dist) > 2:
+            # 아직 10문항을 못 채운 마지막 세트 — 한 번호에 몰리지만 않으면 된다.
+            errors.append(f"세트 {sid}: 정답 분포 {dist} — 미완성 세트에서 한 번호가 2개를 넘었습니다")
         if len({x.get("video", {}).get("url") for x in group}) < len(group) // 2:
             errors.append(f"세트 {sid}: 영상 링크가 너무 겹칩니다")
 
