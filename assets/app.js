@@ -34,6 +34,26 @@
   var el = {};
   var toastTimer = null;
 
+  /* ---------- GA4 측정 ----------
+     측정 ID는 index.html의 gtag 설정에 있다. 스크립트가 차단되었거나 아직 로드되지
+     않았으면 조용히 넘어가서 퀴즈 동작에는 영향을 주지 않는다. */
+
+  function track(name, params) {
+    if (typeof window.gtag !== "function") return;
+    try { window.gtag("event", name, params || {}); } catch (e) {}
+  }
+
+  function youtubeLocation(a) {
+    if (a.id === "q-hint") return "quiz_hint";
+    if (a.id === "btn-channel") return "result_channel";
+    if (a.id === "btn-channel-2") return "review_channel";
+    if (a.classList && a.classList.contains("rev-video")) return "review_video";
+    if (a.closest && a.closest("#home-videos")) return "home_video";
+    if (a.closest && a.closest("#find-out")) return "clan_result";
+    if (a.closest && a.closest(".site-foot")) return "footer";
+    return "other";
+  }
+
   /* ---------- data ---------- */
 
   function loadQuestions() {
@@ -322,6 +342,7 @@
     state.finished = false;
     state.score = 0;
     state.gradeTitle = "";
+    track("quiz_start", { level: state.level, question_count: round.length });
     round.forEach(function (q) { state.askedCount[q.id] = timesAsked(q) + 1; });
     if (state.advanceTimer) { window.clearTimeout(state.advanceTimer); state.advanceTimer = null; }
     renderQuestion();
@@ -463,6 +484,13 @@
     state.finished = true;
     state.score = score;
     state.gradeTitle = grade.title;
+    track("quiz_complete", {
+      level: state.level,
+      score: score,
+      total_questions: total(),
+      percent: Math.round(ratio * 100),
+      grade: grade.title
+    });
     el.scoreBox.style.setProperty("--p", String(Math.round(ratio * 100)));
     el.resultTitle.textContent = grade.title;
     el.gradeMsg.textContent = grade.msg;
@@ -800,6 +828,11 @@
     }
 
     if (el.findHint) el.findHint.hidden = true;
+    track("clan_search", {
+      search_term: String(raw || "").replace(/\s+/g, " ").trim().slice(0, 40),
+      result_type: result.kind,
+      result_count: (result.entries ? result.entries.length : (result.rows ? result.rows.length : 0))
+    });
     renderFind(result);
 
     if (el.findResults) {
@@ -1010,6 +1043,17 @@
 
     document.getElementById("btn-start").addEventListener("click", startQuiz);
     document.getElementById("btn-again").addEventListener("click", startQuiz);
+
+    // 유튜브로 나가는 모든 클릭(힌트·해설·채널 버튼·하단 추천)을 위치와 함께 기록
+    document.addEventListener("click", function (e) {
+      var a = e.target && e.target.closest ? e.target.closest("a[href*='youtube.com'], a[href*='youtu.be']") : null;
+      if (!a) return;
+      track("youtube_click", {
+        link_location: youtubeLocation(a),
+        link_url: a.href,
+        link_text: (a.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80)
+      });
+    });
     document.getElementById("btn-share").addEventListener("click", onShare);
     if (el.btnPrev) el.btnPrev.addEventListener("click", function () { goTo(state.index - 1); });
     if (el.btnNext) el.btnNext.addEventListener("click", nextStep);
