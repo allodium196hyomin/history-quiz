@@ -24,6 +24,7 @@
     round: [],
     level: "easy",
     askedCount: {},
+    counted: {},
     locked: false,
     finished: false,
     score: 0,
@@ -117,6 +118,40 @@
     return state.askedCount[q.id] || 0;
   }
 
+  /* ---------- 푼 문제 기록 ----------
+     100문항 문제은행에서 '아직 안 푼 문제'를 먼저 내려면, 한 번이라도 답한 문항을
+     기억해야 한다. 새로고침·재방문에도 이어지도록 localStorage에 남기고,
+     문제 목록에 없는 옛 id는 버린다. 답을 고른 순간에만 한 번 센다. */
+
+  var ASKED_STORE = "hq_asked_v3";
+
+  function loadAsked() {
+    try {
+      var raw = window.localStorage.getItem(ASKED_STORE);
+      if (!raw) return {};
+      var saved = JSON.parse(raw);
+      var ids = {};
+      data.questions.forEach(function (q) { ids[q.id] = true; });
+      var out = {};
+      Object.keys(saved).forEach(function (id) {
+        var n = saved[id];
+        if (ids[id] && typeof n === "number" && n > 0) out[id] = Math.min(n, 9);
+      });
+      return out;
+    } catch (e) { return {}; }
+  }
+
+  function saveAsked() {
+    try { window.localStorage.setItem(ASKED_STORE, JSON.stringify(state.askedCount)); } catch (e) {}
+  }
+
+  function countAsked(q) {
+    if (!q || state.counted[q.id]) return;
+    state.counted[q.id] = true;
+    state.askedCount[q.id] = timesAsked(q) + 1;
+    saveAsked();
+  }
+
   /* 정답 번호가 연달아 나오지 않도록 순서를 섞는다.
      남은 문항이 가장 많은 번호부터, 바로 앞 번호만 피해서 집어 간다. 한 판에 같은 번호는 3개까지라 항상 가능하다. */
   function spreadAnswers(list) {
@@ -142,8 +177,9 @@
   }
 
   /* 난이도 비율대로 한 판(10문항)을 고른다.
-     - 아직 안 푼 문항 → 적게 푼 문항 순으로 앞세운다.
-     - 정답 ①~④가 한 판에 고르게 퍼지도록, 지금까지 가장 적게 나온 번호를 먼저 집는다. */
+     - 아직 안 푼(적게 푼) 문항을 먼저: 후보 중 '가장 적게 푼 횟수'인 문항만 남기고 고른다.
+     - 그 안에서 정답 번호가 지금까지 가장 적게 나온 것을 골라 ①~④를 고르게 퍼뜨린다.
+     - 정답 번호를 맞추려고 이미 푼 문항을 앞세우지 않는다(2026-12-09 수정). */
   function buildRound(levelKey) {
     var mix = levelInfo(levelKey).mix;
     var picked = [];
@@ -159,12 +195,19 @@
       });
 
       for (var n = 0; n < mix[tier] && pool.length; n++) {
-        var want = Math.min.apply(null, usedByAnswer);
-        var pickAt = -1;
-        for (var i = 0; i < pool.length; i++) {
-          if (usedByAnswer[pool[i].answer] === want) { pickAt = i; break; }
+        var fewest = Infinity;
+        for (var t = 0; t < pool.length; t++) {
+          fewest = Math.min(fewest, timesAsked(pool[t]));
         }
-        if (pickAt < 0) pickAt = 0;
+        var pickAt = 0;
+        var bestUsed = Infinity;
+        for (var i = 0; i < pool.length; i++) {
+          if (timesAsked(pool[i]) !== fewest) continue;
+          if (usedByAnswer[pool[i].answer] < bestUsed) {
+            bestUsed = usedByAnswer[pool[i].answer];
+            pickAt = i;
+          }
+        }
         var q = pool.splice(pickAt, 1)[0];
         usedByAnswer[q.answer] += 1;
         picked.push(q);
@@ -265,6 +308,8 @@
   function renderStart() {
     var count = document.getElementById("chip-count");
     if (count) count.textContent = String(roundSize());
+    var bank = document.getElementById("chip-bank");
+    if (bank && data.questions) bank.textContent = String(data.questions.length);
     var kicker = document.getElementById("kicker");
     if (kicker) kicker.textContent = "史 역사탐구 · " + roundSize() + "문 " + roundSize() + "답";
     renderHomeVideos();
@@ -342,8 +387,8 @@
     state.finished = false;
     state.score = 0;
     state.gradeTitle = "";
+    state.counted = {};
     track("quiz_start", { level: state.level, question_count: round.length });
-    round.forEach(function (q) { state.askedCount[q.id] = timesAsked(q) + 1; });
     if (state.advanceTimer) { window.clearTimeout(state.advanceTimer); state.advanceTimer = null; }
     renderQuestion();
     show("screen-quiz");
@@ -435,6 +480,8 @@
   // 보기를 고른다 = 답만 기록하고 바로 다음 문제로 넘어간다.
   function pick(choice) {
     state.answers[state.index] = choice;
+    // '다른 문제 풀기'가 안 푼 문제를 먼저 내도록, 답한 문항만 기록한다.
+    countAsked(state.round[state.index]);
 
     Array.prototype.forEach.call(el.options.querySelectorAll(".option"), function (btn, i) {
       var on = i === choice;
@@ -579,7 +626,7 @@
     if (el.nextNote) {
       var unseen = unseenCount();
       el.nextNote.textContent = unseen
-        ? "같은 난이도로 새 " + roundSize() + "문제가 나옵니다. 아직 안 푼 문제를 먼저 냅니다."
+        ? "같은 난이도로 새 " + roundSize() + "문제가 나옵니다. 아직 안 푼 " + unseen + "문항을 먼저 냅니다."
         : "이 난이도의 문제를 한 번씩 다 풀었습니다. 다시 섞어 새 " + roundSize() + "문제가 나옵니다.";
     }
 
@@ -1092,6 +1139,7 @@
       data = loaded[0];
       sdata = loaded[1];
       if (!data.questions || !data.questions.length) throw new Error("문제 데이터가 비어 있습니다.");
+      state.askedCount = loadAsked();
       renderStart();
       initLevel();
       initFind();
