@@ -36,9 +36,13 @@
     rows = Object.keys(merged).map(function (k) { return [k, merged[k]]; });
     var top = rows.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
     var max = top.length ? top[0][1] : 1;
-    bars.innerHTML = top.map(function (r) {
+    var mine = "";
+    try { mine = window.localStorage.getItem("hq_clan_mine") || ""; } catch (e) {}
+    bars.innerHTML = top.map(function (r, i) {
       var pct = Math.round((r[1] / max) * 100);
-      return '<li><div class="clan-bar-row"><span>' + r[0] + '</span><span class="clan-count">' + r[1] + '명</span></div>' +
+      var cls = i === 0 ? " is-top" : "";
+      if (r[0] === mine) cls += " is-mine";
+      return '<li class="clan-bar-item' + cls + '"><div class="clan-bar-row"><span><b class="clan-rank">' + (i + 1) + '</b> ' + r[0] + (r[0] === mine ? ' · 내 가문' : '') + '</span><span class="clan-count">' + r[1] + '명</span></div>' +
         '<div class="clan-bar-track"><div class="clan-bar-fill" style="width:' + pct + '%"></div></div></li>';
     }).join("");
     totalEl.textContent = "총 " + total + "명 참여 · 가장 많은 본관 top 5";
@@ -96,7 +100,9 @@
       var total = SAMPLE.reduce(function (x, r) { return x + r[1]; }, 0) + rows.length;
       render(SAMPLE.concat(rows), total, true);
       var n = 0; SAMPLE.concat(rows).forEach(function (r) { if (r[0] === clan) n = r[1]; });
-      $("clan-add-msg").textContent = clan + " " + n + "번째 방문자예요. 고마워요!";
+      try { window.localStorage.setItem("hq_clan_mine", clan); } catch (e) {}
+      var rank = 0; SAMPLE.concat(rows).slice().sort(function (a, b) { return b[1] - a[1]; }).forEach(function (r, i) { if (r[0] === clan) rank = i + 1; });
+      $("clan-add-msg").textContent = clan + " " + n + "번째 방문자예요 · 지금 " + rank + "위!";
       $("clan-surname").value = ""; $("clan-bon").value = "";
     });
     loadSheet().then(function (data) {

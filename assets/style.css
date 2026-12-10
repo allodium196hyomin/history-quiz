@@ -1610,3 +1610,11 @@ body.has-dock .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .clan-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .clan-chips button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
 .clan-chips button:active { background: var(--paper-2); }
+.clan-bar-item { padding: 8px 10px; margin: 0 0 8px; border-radius: 12px; }
+.clan-bar-item.is-top { background: #fdf3e7; box-shadow: inset 0 0 0 1.5px #d9a441; }
+.clan-bar-item.is-top .clan-bar-fill { background: var(--seal); }
+.clan-bar-item.is-mine { background: #fdf3e7; box-shadow: inset 0 0 0 1.5px var(--seal); }
+.clan-rank { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 4px; border-radius: 50%; background: var(--ink); color: #fff7ee; font-size: 12px; }
+.clan-bar-item.is-top .clan-rank { background: var(--seal); }
+.clan-bar-fill { transition: width .6s ease; }
+.clan-add-msg { font-size: 15px; }
