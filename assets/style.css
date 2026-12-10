@@ -1548,3 +1548,32 @@ body.has-dock .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
   .q-card { padding: 18px 16px; }
   .option { font-size: 16.5px; padding: 13px 14px; }
 }
+
+/* ---------- 방문자 성·본관 누적 통계 (가볍게: CSS 막대만, 차트 라이브러리 없음) ---------- */
+.clan-stats {
+  margin: 22px 0 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 18px;
+  box-shadow: var(--shadow);
+}
+.clan-stats .find-title { margin: 0; }
+.clan-bars { margin: 12px 0 0; padding: 0; list-style: none; }
+.clan-bars li { margin: 0 0 10px; }
+.clan-bar-row { display: flex; justify-content: space-between; gap: 8px; font-size: 14.5px; font-weight: 700; }
+.clan-bar-row .clan-count { color: var(--ink-soft); font-weight: 800; }
+.clan-bar-track { height: 10px; margin-top: 5px; border-radius: 999px; background: var(--paper-2); overflow: hidden; }
+.clan-bar-fill { height: 100%; border-radius: 999px; background: var(--seal); }
+.clan-bar-fill.is-mine { background: var(--ok); }
+.clan-stats-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-soft); }
+.clan-add { display: flex; gap: 6px; margin-top: 12px; }
+.clan-add-input { flex: 1; min-width: 0; height: 46px; padding: 0 12px; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font-family: inherit; font-size: 15px; }
+.clan-add-go { flex: 0 0 auto; height: 46px; padding: 0 14px; border: none; border-radius: 12px; background: var(--seal); color: #fff7ee; font-family: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer; }
+.clan-add-msg { margin: 8px 0 0; font-size: 13.5px; font-weight: 700; color: var(--seal); }
+.clan-add-msg:empty { display: none; }
+@media (max-width: 420px) {
+  .clan-add { flex-wrap: wrap; }
+  .clan-add-input { flex: 1 1 40%; }
+  .clan-add-go { flex: 1 1 100%; }
+}

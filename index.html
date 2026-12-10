@@ -101,6 +101,24 @@
       <div class="find-out" id="find-out" aria-live="polite"></div>
     </section>
 
+
+    <!-- 2-1) 방문자 성·본관 누적 통계 — 같은 화면에서 바로 보여준다 -->
+    <section class="clan-stats" id="clan-stats" aria-labelledby="clan-stats-title">
+      <p class="block-kicker"><span class="step-no" aria-hidden="true">✦</span>방문자가 쌓는 통계</p>
+      <h2 class="find-title" id="clan-stats-title">지금까지 모인 가문</h2>
+      <p class="find-sub" id="clan-stats-total">불러오는 중…</p>
+      <ol class="clan-bars" id="clan-bars"></ol>
+      <p class="clan-stats-note" id="clan-stats-note">성·본관만 익명으로 모아요. 이름·연락처는 받지 않아요.</p>
+      <form class="clan-add" id="clan-add-form">
+        <label class="sr-only" for="clan-surname">성</label>
+        <input class="clan-add-input" id="clan-surname" type="text" maxlength="2" placeholder="성 (예: 박)" autocomplete="off">
+        <label class="sr-only" for="clan-bon">본관</label>
+        <input class="clan-add-input" id="clan-bon" type="text" maxlength="10" placeholder="본관 (예: 밀양)" autocomplete="off">
+        <button class="clan-add-go" type="submit">내 가문 더하기</button>
+      </form>
+      <p class="clan-add-msg" id="clan-add-msg" aria-live="polite"></p>
+    </section>
+
     <!-- 3) 영상 보기 — 대문의 영상 목록은 항상 하단 -->
     <section class="videos-home" id="videos-home" aria-labelledby="videos-home-title">
       <p class="block-kicker"><span class="step-no" aria-hidden="true">3</span>이어서 보기</p>
@@ -220,6 +238,7 @@
 
 <script src="data/questions.js?v=20261209i"></script>
 <script src="data/surnames.js?v=20261209i"></script>
+<script src="assets/stats.js?v=20261210a"></script>
 <script src="assets/app.js?v=20261209i"></script>
 </body>
 </html>

@@ -1,0 +1,82 @@
+/* 역사 퀴즈 — 방문자 성·본관 누적 통계 (가볍게: CSS 막대만, 차트 라이브러리 없음)
+   같은 화면에서 바로 보여주는 구조.
+   연동 방법 (구글 시트 연결 후 실제 누적 수가 바로 보여요):
+   1) 구글 폼 2문항(성, 본관) → 응답을 구글 시트에 연결
+   2) 시트: 파일 → 공유 → 웹에 게시 → CSV 링크 복사
+   3) 아래 STATS_CSV_URL에 그 링크를 넣고, FORM_URL에 폼 링크를 넣으면 끝.
+   시트를 아직 안 만들었으면, 이 파일은 예시 데이터 + 내 브라우저에만 쌓이는
+   localStorage 모드로 돌아가서 화면 구조를 바로 보여줘요. */
+(function () {
+  "use strict";
+  var STATS_CSV_URL = ""; // 예: https://docs.google.com/spreadsheets/d/시트ID/gviz/tq?tqx=out:csv&sheet=시트명
+  var FORM_URL = "";      // 예: https://forms.gle/xxxx
+  var STORE_KEY = "hq_clan_stats_v1";
+  var SAMPLE = [["김해 김씨", 96], ["밀양 박씨", 87], ["전주 이씨", 74], ["경주 최씨", 52], ["안동 권씨", 41]];
+
+  function $(id) { return document.getElementById(id); }
+  function loadLocal() {
+    try { return JSON.parse(window.localStorage.getItem(STORE_KEY) || "[]"); }
+    catch (e) { return []; }
+  }
+  function saveLocal(rows) {
+    try { window.localStorage.setItem(STORE_KEY, JSON.stringify(rows)); } catch (e) {}
+  }
+  function render(rows, total, isSample) {
+    var bars = $("clan-bars"), totalEl = $("clan-stats-total"), note = $("clan-stats-note");
+    if (!bars) return;
+    var top = rows.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
+    var max = top.length ? top[0][1] : 1;
+    bars.innerHTML = top.map(function (r) {
+      var pct = Math.round((r[1] / max) * 100);
+      return '<li><div class="clan-bar-row"><span>' + r[0] + '</span><span class="clan-count">' + r[1] + '명</span></div>' +
+        '<div class="clan-bar-track"><div class="clan-bar-fill" style="width:' + pct + '%"></div></div></li>';
+    }).join("");
+    totalEl.textContent = "총 " + total + "명 참여 · 가장 많은 본관 top 5";
+    note.textContent = isSample
+      ? "미리보기 예시예요. 구글 시트를 연결하면 실제 방문자 누적 수가 바로 보여요. 성·본관만 익명으로 모아요."
+      : "성·본관만 익명으로 모아요. 이름·연락처는 받지 않아요.";
+  }
+  function loadSheet() {
+    if (!STATS_CSV_URL) return Promise.resolve(null);
+    return fetch(STATS_CSV_URL).then(function (res) {
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return res.text();
+    }).then(function (text) {
+      var counts = {};
+      text.trim().split("\n").slice(1).forEach(function (line) {
+        var c = line.split(",");
+        var clan = ((c[1] || "").trim() + " " + (c[2] || "").trim()).trim();
+        if (clan) counts[clan] = (counts[clan] || 0) + 1;
+      });
+      var rows = Object.keys(counts).map(function (k) { return [k, counts[k]]; });
+      return { rows: rows, total: rows.reduce(function (s, r) { return s + r[1]; }, 0) };
+    }).catch(function () { return null; });
+  }
+  function init() {
+    var form = $("clan-add-form");
+    if (form) form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var s = ($("clan-surname").value || "").trim();
+      var b = ($("clan-bon").value || "").trim();
+      if (!s || !b) { $("clan-add-msg").textContent = "성과 본관을 모두 넣어주세요."; return; }
+      if (FORM_URL) { window.open(FORM_URL, "_blank", "noopener"); $("clan-add-msg").textContent = "폼에서 제출하면 바로 누적돼요."; return; }
+      var rows = loadLocal();
+      var clan = s + " " + b;
+      var found = null;
+      rows.forEach(function (r) { if (r[0] === clan) found = r; });
+      if (found) found[1] += 1; else rows.push([clan, 1]);
+      saveLocal(rows);
+      var total = SAMPLE.reduce(function (x, r) { return x + r[1]; }, 0) + rows.length;
+      render(SAMPLE.concat(rows), total, true);
+      var n = 0; SAMPLE.concat(rows).forEach(function (r) { if (r[0] === clan) n = r[1]; });
+      $("clan-add-msg").textContent = clan + " " + n + "번째 방문자예요. 고마워요!";
+      $("clan-surname").value = ""; $("clan-bon").value = "";
+    });
+    loadSheet().then(function (data) {
+      if (data) render(data.rows, data.total, false);
+      else render(SAMPLE, SAMPLE.reduce(function (s, r) { return s + r[1]; }, 0), true);
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+})();
