@@ -52,7 +52,7 @@
   }
   function loadSheet() {
     // 실제 누적: 퀴즈에 같이 올라가는 stats-data.json을 읽는다 (폼 응답을 모아둔 파일).
-    return fetch("assets/stats-data.json").then(function (res) {
+    return fetch("assets/stats-data.json?t=" + Date.now()).then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
       return res.json();
     }).then(function (data) {
@@ -95,7 +95,7 @@
       if (FORM_URL) {
         try {
           var fd = new FormData();
-          fd.append("entry.1780562102", s); fd.append("entry.1565969597", b);
+          fd.append("entry.1557582492", s); fd.append("entry.566152732", b);
           fd.append("fvv", "1"); fd.append("pageHistory", "0");
           fetch(FORM_URL.replace("/viewform", "/formResponse"), { method: "POST", mode: "no-cors", body: fd }).catch(function () {});
         } catch (e) {}
@@ -114,10 +114,15 @@
       $("clan-add-msg").textContent = clan + " " + n + "번째 방문자예요 · 지금 " + rank + "위!";
       $("clan-surname").value = ""; $("clan-bon").value = "";
     });
-    loadSheet().then(function (data) {
-      if (data) render(data.rows, data.total, false);
-      else render(SAMPLE, SAMPLE.reduce(function (s, r) { return s + r[1]; }, 0), true);
-    });
+    function refresh() {
+      loadSheet().then(function (data) {
+        if (data) render(data.rows, data.total, false);
+        else render(SAMPLE, SAMPLE.reduce(function (s, r) { return s + r[1]; }, 0), true);
+      });
+    }
+    refresh();
+    // 실시간: 30초마다 최신 누적 다시 읽기 (페이지 열어둔 채로 숫자가 늘어남)
+    setInterval(refresh, 30000);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
