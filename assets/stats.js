@@ -24,6 +24,12 @@
   function render(rows, total, isSample) {
     var bars = $("clan-bars"), totalEl = $("clan-stats-total"), note = $("clan-stats-note");
     if (!bars) return;
+    // 예전 저장값 "박 함양"처럼 성+본관 순서로 저장된 건 "함양 박씨"로 바로잡기
+    rows = rows.map(function (r) {
+      var parts = String(r[0]).split(" ");
+      if (parts.length === 2 && r[0].indexOf("씨") === -1) return [parts[1] + " " + parts[0] + "씨", r[1]];
+      return r;
+    });
     var top = rows.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
     var max = top.length ? top[0][1] : 1;
     bars.innerHTML = top.map(function (r) {
