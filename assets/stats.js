@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var STATS_CSV_URL = ""; // 예: https://docs.google.com/spreadsheets/d/시트ID/gviz/tq?tqx=out:csv&sheet=시트명
-  var FORM_URL = "";      // 예: https://forms.gle/xxxx
+  var FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSc5s8m9-0cehvjAWWGurXaftWbRyF1CAIfVnVmOsCNORy9qww/viewform";      // 예: https://forms.gle/xxxx
   var STORE_KEY = "hq_clan_stats_v1";
   var SAMPLE = [["김해 김씨", 96], ["밀양 박씨", 87], ["전주 이씨", 74], ["경주 최씨", 52], ["안동 권씨", 41]];
 
