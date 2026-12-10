@@ -2,15 +2,15 @@
    한지(크림) · 먹(잉크) · 인장(레드) 톤. 모바일 퍼스트, 큰 글씨, 넓은 터치 영역. */
 
 :root {
-  --paper: #faf9f6;
-  --paper-2: #f1ede8;
+  --paper: #f4f5f2;
+  --paper-2: #e9ebe6;
   --card: #ffffff;
-  --ink: #2e2a26;
-  --ink-soft: #7a7066;
-  --line: #e8e2da;
-  --seal: #3a3230;
-  --seal-deep: #2a2521;
-  --seal-tint: #efecea;
+  --ink: #22271f;
+  --ink-soft: #6f7568;
+  --line: #dfe3dc;
+  --seal: #14684a;
+  --seal-deep: #0d4f38;
+  --seal-tint: #e3efe9;
   --ok: #2c7a4f;
   --ok-bg: #edf7f0;
   --ok-line: #9fd0b4;
@@ -32,9 +32,9 @@
     --ink: #f6ede1;
     --ink-soft: #bdae9b;
     --line: #3a3229;
-    --seal: #c9b8a6;
-    --seal-deep: #e0d2c2;
-    --seal-tint: #2b2622;
+    --seal: #5fae8d;
+    --seal-deep: #7cc3a5;
+    --seal-tint: #1d2b25;
     --ok: #6cc79a;
     --ok-bg: #17251d;
     --ok-line: #2f5b44;
@@ -1620,7 +1620,3 @@ body.has-dock .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 /* 가문 미스터리 연결 링크 */
 .mystery-link{display:block;margin:14px 0 2px;padding:13px 16px;text-align:center;text-decoration:none;font-weight:700;font-size:16px;color:#fffdf8;background:#3a3230;border-radius:12px}
 .mystery-link:active{opacity:.85}
-
-/* 퀴즈 시작하기 버튼만 기존 인장 빨강 유지 */
-#btn-start, #btn-start-dock { background: #a5332b; box-shadow: 0 10px 24px rgba(165, 51, 43, .24); }
-#btn-start:hover, #btn-start-dock:hover { background: #82241e; }
