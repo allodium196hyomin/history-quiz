@@ -45,7 +45,7 @@
       var counts = {};
       text.trim().split("\n").slice(1).forEach(function (line) {
         var c = line.split(",");
-        var clan = ((c[1] || "").trim() + " " + (c[2] || "").trim()).trim();
+        var clan = ((c[2] || "").trim() + " " + (c[1] || "").trim() + "씨").trim();
         if (clan) counts[clan] = (counts[clan] || 0) + 1;
       });
       var rows = Object.keys(counts).map(function (k) { return [k, counts[k]]; });
@@ -69,7 +69,7 @@
         } catch (e) {}
       }
       var rows = loadLocal();
-      var clan = s + " " + b;
+      var clan = b + " " + s + "씨";
       var found = null;
       rows.forEach(function (r) { if (r[0] === clan) found = r; });
       if (found) found[1] += 1; else rows.push([clan, 1]);
