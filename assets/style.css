@@ -108,6 +108,17 @@ html { scroll-behavior: smooth; }
 .head-tabs a:active { background: var(--seal); color: #fff7ee; }
 #find, #clan-stats { scroll-margin-top: 64px; }
 
+/* 좁은 화면(390px)에서도 상단 탭 3개가 잘리지 않게 */
+@media (max-width: 420px) {
+  .site-head { padding: 10px 12px; gap: 6px; }
+  .seal { width: 28px; height: 28px; font-size: 16px; }
+  .site-head .brand { font-size: 14px; }
+  .site-head .brand small { font-size: 10px; letter-spacing: .12em; }
+  .head-tabs { gap: 3px; }
+  .head-tabs a { font-size: 11px; padding: 4px 6px; }
+  .site-head .head-note { font-size: 11px; padding: 4px 6px; }
+}
+
 .seal {
   display: inline-flex;
   align-items: center;
