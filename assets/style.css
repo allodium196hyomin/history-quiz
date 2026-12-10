@@ -2,26 +2,26 @@
    한지(크림) · 먹(잉크) · 인장(레드) 톤. 모바일 퍼스트, 큰 글씨, 넓은 터치 영역. */
 
 :root {
-  --paper: #f8f1e5;
-  --paper-2: #efe4d2;
-  --card: #fffdf8;
-  --ink: #241d17;
-  --ink-soft: #6b5f52;
-  --line: #e2d5be;
-  --seal: #a5332b;
-  --seal-deep: #82241e;
-  --seal-tint: #f6e4e0;
+  --paper: #faf9f6;
+  --paper-2: #f1ede8;
+  --card: #ffffff;
+  --ink: #2e2a26;
+  --ink-soft: #7a7066;
+  --line: #e8e2da;
+  --seal: #3a3230;
+  --seal-deep: #2a2521;
+  --seal-tint: #efecea;
   --ok: #2c7a4f;
   --ok-bg: #edf7f0;
   --ok-line: #9fd0b4;
   --no: #b23b2e;
   --no-bg: #fdefec;
   --no-line: #e7b3aa;
-  --shadow: 0 2px 10px rgba(70, 48, 26, .07), 0 12px 30px rgba(70, 48, 26, .06);
+  --shadow: 0 1px 6px rgba(46, 42, 38, .05), 0 8px 24px rgba(46, 42, 38, .04);
   --radius: 18px;
-  --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic",
     "맑은 고딕", "Noto Sans KR", "SamsungOne", "Helvetica Neue", Arial, sans-serif;
-  --font-serif: "Nanum Myeongjo", "Apple SD Gothic Neo", "Noto Serif KR", Batang, serif;
+  --font-serif: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -32,9 +32,9 @@
     --ink: #f6ede1;
     --ink-soft: #bdae9b;
     --line: #3a3229;
-    --seal: #d2604f;
-    --seal-deep: #e07a68;
-    --seal-tint: #2e1f1b;
+    --seal: #c9b8a6;
+    --seal-deep: #e0d2c2;
+    --seal-tint: #2b2622;
     --ok: #6cc79a;
     --ok-bg: #17251d;
     --ok-line: #2f5b44;
@@ -54,13 +54,11 @@ body {
   min-height: 100dvh;
   color: var(--ink);
   background-color: var(--paper);
-  background-image:
-    radial-gradient(circle at 12% 8%, rgba(165, 51, 43, .06), transparent 42%),
-    radial-gradient(circle at 88% 82%, rgba(120, 84, 40, .07), transparent 45%);
+  background-image: none;
   background-attachment: fixed;
   font-family: var(--font-sans);
-  font-size: 17px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.6;
   word-break: keep-all;
   overflow-wrap: break-word;
   -webkit-tap-highlight-color: transparent;
@@ -438,7 +436,7 @@ html { scroll-behavior: smooth; }
   outline-offset: 3px;
 }
 
-.btn-primary { background: var(--seal); color: #fff7ee; box-shadow: 0 10px 24px rgba(165, 51, 43, .24); }
+.btn-primary { background: var(--seal); color: #fff7ee; box-shadow: 0 10px 24px rgba(46, 42, 38, .20); }
 .btn-primary:hover { background: var(--seal-deep); }
 
 .btn-dark { background: var(--ink); color: var(--paper); }
