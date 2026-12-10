@@ -75,14 +75,38 @@ body {
 
 /* ---------- header ---------- */
 
+html { scroll-behavior: smooth; }
 .site-head {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 20px 12px;
+  padding: 12px 20px;
   max-width: 620px;
   margin: 0 auto;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: var(--paper);
 }
+.head-tabs {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+.head-tabs a {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--seal);
+  border: 1px solid var(--seal);
+  border-radius: 999px;
+  padding: 5px 10px;
+  letter-spacing: .02em;
+  text-decoration: none;
+  white-space: nowrap;
+  background: var(--card);
+}
+.head-tabs a:active { background: var(--seal); color: #fff7ee; }
+#find, #clan-stats { scroll-margin-top: 64px; }
 
 .seal {
   display: inline-flex;
