@@ -30,6 +30,10 @@
       if (parts.length === 2 && r[0].indexOf("씨") === -1) return [parts[1] + " " + parts[0] + "씨", r[1]];
       return r;
     });
+    // 바로잡은 뒤 같은 가문은 합치기 (예전 "박 함양" + 새 "함양 박씨")
+    var merged = {};
+    rows.forEach(function (r) { merged[r[0]] = (merged[r[0]] || 0) + r[1]; });
+    rows = Object.keys(merged).map(function (k) { return [k, merged[k]]; });
     var top = rows.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 5);
     var max = top.length ? top[0][1] : 1;
     bars.innerHTML = top.map(function (r) {
