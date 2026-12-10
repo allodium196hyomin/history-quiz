@@ -51,20 +51,29 @@
       : "성·본관만 익명으로 모아요. 이름·연락처는 받지 않아요.";
   }
   function loadSheet() {
-    if (!STATS_CSV_URL) return Promise.resolve(null);
-    return fetch(STATS_CSV_URL).then(function (res) {
+    // 실제 누적: 퀴즈에 같이 올라가는 stats-data.json을 읽는다 (폼 응답을 모아둔 파일).
+    return fetch("assets/stats-data.json").then(function (res) {
       if (!res.ok) throw new Error("HTTP " + res.status);
-      return res.text();
-    }).then(function (text) {
-      var counts = {};
-      text.trim().split("\n").slice(1).forEach(function (line) {
-        var c = line.split(",");
-        var clan = ((c[2] || "").trim() + " " + (c[1] || "").trim() + "씨").trim();
-        if (clan) counts[clan] = (counts[clan] || 0) + 1;
-      });
-      var rows = Object.keys(counts).map(function (k) { return [k, counts[k]]; });
-      return { rows: rows, total: rows.reduce(function (s, r) { return s + r[1]; }, 0) };
-    }).catch(function () { return null; });
+      return res.json();
+    }).then(function (data) {
+      if (data && data.rows && data.rows.length) return { rows: data.rows, total: data.total || 0 };
+      return null;
+    }).catch(function () {
+      if (!STATS_CSV_URL) return null;
+      return fetch(STATS_CSV_URL).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text();
+      }).then(function (text) {
+        var counts = {};
+        text.trim().split("\n").slice(1).forEach(function (line) {
+          var c = line.split(",");
+          var clan = ((c[2] || "").trim() + " " + (c[1] || "").trim() + "씨").trim();
+          if (clan) counts[clan] = (counts[clan] || 0) + 1;
+        });
+        var rows = Object.keys(counts).map(function (k) { return [k, counts[k]]; });
+        return { rows: rows, total: rows.reduce(function (s, r) { return s + r[1]; }, 0) };
+      }).catch(function () { return null; });
+    });
   }
   function init() {
     var chips = document.querySelectorAll(".clan-chips button");
