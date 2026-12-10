@@ -91,15 +91,17 @@ html { scroll-behavior: smooth; }
 .head-tabs {
   margin-left: auto;
   display: flex;
-  gap: 6px;
+  gap: 4px;
+  align-items: center;
 }
+.head-tabs .head-note { margin-left: 0; }
 .head-tabs a {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--seal);
   border: 1px solid var(--seal);
   border-radius: 999px;
-  padding: 5px 10px;
+  padding: 5px 8px;
   letter-spacing: .02em;
   text-decoration: none;
   white-space: nowrap;
