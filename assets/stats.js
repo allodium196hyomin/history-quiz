@@ -59,7 +59,15 @@
       var s = ($("clan-surname").value || "").trim();
       var b = ($("clan-bon").value || "").trim();
       if (!s || !b) { $("clan-add-msg").textContent = "성과 본관을 모두 넣어주세요."; return; }
-      if (FORM_URL) { window.open(FORM_URL, "_blank", "noopener"); $("clan-add-msg").textContent = "폼에서 제출하면 바로 누적돼요."; return; }
+      // 화면 안에서 바로 결과 보여주기: 폼으로 안 넘어감. 백그라운드로만 폼에 전송 시도.
+      if (FORM_URL) {
+        try {
+          var fd = new FormData();
+          fd.append("entry.1780562102", s); fd.append("entry.1565969597", b);
+          fd.append("fvv", "1"); fd.append("pageHistory", "0");
+          fetch(FORM_URL.replace("/viewform", "/formResponse"), { method: "POST", mode: "no-cors", body: fd }).catch(function () {});
+        } catch (e) {}
+      }
       var rows = loadLocal();
       var clan = s + " " + b;
       var found = null;
