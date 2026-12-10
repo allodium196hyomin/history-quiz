@@ -1618,3 +1618,7 @@ body.has-dock .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 .clan-bar-item.is-top .clan-rank { background: var(--seal); }
 .clan-bar-fill { transition: width .6s ease; }
 .clan-add-msg { font-size: 15px; }
+
+/* 가문 미스터리 연결 링크 */
+.mystery-link{display:block;margin:14px 0 2px;padding:13px 16px;text-align:center;text-decoration:none;font-weight:700;font-size:16px;color:#fffdf8;background:#3a3230;border-radius:12px}
+.mystery-link:active{opacity:.85}
