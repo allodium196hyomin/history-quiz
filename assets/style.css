@@ -321,9 +321,9 @@ html { scroll-behavior: smooth; }
 .cta-error[hidden] { display: none; }
 
 .hero-cta .btn-start {
-  margin-top: 15px;
-  min-height: 62px;
-  font-size: 19px;
+  margin-top: 12px;
+  min-height: 50px;
+  font-size: 18px;
 }
 
 .cta-note {
