@@ -53,6 +53,15 @@
     }).catch(function () { return null; });
   }
   function init() {
+    var chips = document.querySelectorAll(".clan-chips button");
+    chips.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        $("clan-surname").value = btn.getAttribute("data-surname") || "";
+        $("clan-bon").value = btn.getAttribute("data-bon") || "";
+        var form = $("clan-add-form");
+        if (form) form.requestSubmit();
+      });
+    });
     var form = $("clan-add-form");
     if (form) form.addEventListener("submit", function (e) {
       e.preventDefault();

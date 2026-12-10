@@ -36,7 +36,7 @@
 
 <link rel="icon" href="assets/favicon.png?v=20261209i" type="image/png" sizes="64x64">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=20261209i">
-<link rel="stylesheet" href="assets/style.css?v=20261210f">
+<link rel="stylesheet" href="assets/style.css?v=20261210g">
 </head>
 <body>
 
@@ -121,6 +121,15 @@
         <button class="clan-add-go" type="submit">내 가문 더하기</button>
       </form>
       <p class="clan-add-msg" id="clan-add-msg" aria-live="polite"></p>
+      <p class="clan-chips-label">자주 찾는 본관 — 눌러서 바로 더하기</p>
+      <div class="clan-chips">
+        <button type="button" data-surname="김" data-bon="김해">김해 김씨</button>
+        <button type="button" data-surname="박" data-bon="밀양">밀양 박씨</button>
+        <button type="button" data-surname="박" data-bon="함양">함양 박씨</button>
+        <button type="button" data-surname="이" data-bon="전주">전주 이씨</button>
+        <button type="button" data-surname="최" data-bon="경주">경주 최씨</button>
+        <button type="button" data-surname="윤" data-bon="파평">파평 윤씨</button>
+      </div>
     </section>
 
     <!-- 3) 영상 보기 — 대문의 영상 목록은 항상 하단 -->
@@ -242,7 +251,7 @@
 
 <script src="data/questions.js?v=20261209i"></script>
 <script src="data/surnames.js?v=20261209i"></script>
-<script src="assets/stats.js?v=20261210c"></script>
+<script src="assets/stats.js?v=20261210d"></script>
 <script src="assets/app.js?v=20261209i"></script>
 </body>
 </html>
