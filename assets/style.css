@@ -216,7 +216,7 @@ html { scroll-behavior: smooth; }
     var(--card);
   border: 1.5px solid color-mix(in srgb, var(--seal) 30%, var(--line));
   border-radius: 22px;
-  box-shadow: 0 10px 26px rgba(165, 51, 43, .13), var(--shadow);
+  box-shadow: 0 10px 26px rgba(46, 42, 38, .10), var(--shadow);
 }
 
 .hero-cta h1 {
@@ -281,7 +281,7 @@ html { scroll-behavior: smooth; }
   background: var(--seal);
   border-color: var(--seal);
   color: #fff7ee;
-  box-shadow: 0 4px 12px rgba(165, 51, 43, .22);
+  box-shadow: 0 4px 12px rgba(46, 42, 38, .18);
 }
 
 .level-opt.is-on small { color: rgba(255, 247, 238, .82); }
