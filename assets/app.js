@@ -6,6 +6,15 @@
   "use strict";
 
   var FALLBACK_URL = "https://allodium196hyomin.github.io/history-quiz/";
+  var SUB_URL = "https://www.youtube.com/@allodium_history?sub_confirmation=1";
+  // 설날 퍼널 기본값 — 아직 내 성씨를 찾지 않은 사람에게 보여 줄 대표 가문(연안 인씨)
+  var FEATURED = {
+    id: "yeonan-in",
+    kicker: "설날 특집 · 연안 인씨",
+    name: "연안 인씨",
+    videoUrl: "https://www.youtube.com/shorts/-3C4CItgjPo",
+    reportUrl: "reports/yeonan-in.html"
+  };
   var MARKS = ["①", "②", "③", "④"];
 
   var GRADES = [
@@ -29,7 +38,8 @@
     finished: false,
     score: 0,
     gradeTitle: "",
-    heroVisible: true
+    heroVisible: true,
+    myClan: null
   };
 
   var el = {};
@@ -47,6 +57,8 @@
   function youtubeLocation(a) {
     if (a.id === "q-hint") return "quiz_hint";
     if (a.id === "btn-channel") return "result_channel";
+    if (a.id === "btn-funnel-video") return "funnel_video";
+    if (a.id === "btn-funnel-sub") return "funnel_subscribe";
     if (a.id === "btn-channel-2") return "review_channel";
     if (a.classList && a.classList.contains("rev-video")) return "review_video";
     if (a.closest && a.closest("#home-videos")) return "home_video";
@@ -630,6 +642,7 @@
         : "이 난이도의 문제를 한 번씩 다 풀었습니다. 다시 섞어 새 " + roundSize() + "문제가 나옵니다.";
     }
 
+    renderFunnel();
     el.shareFallback.classList.remove("is-open");
     show("screen-result");
   }
@@ -782,7 +795,27 @@
       card.appendChild(a);
     }
     if (entry.note) card.appendChild(node("p", "clan-note", entry.note));
+
+    // 설날 퍼널: 1장 리포트가 있는 가문은 바로 열기, 아직 없으면 준비 중 안내
+    if (entry.report) {
+      var rep = node("a", "btn btn-report", "🧧 설날 무료 1장 리포트 보기");
+      rep.href = entry.report;
+      card.appendChild(rep);
+    } else {
+      card.appendChild(reportSoon());
+    }
     return card;
+  }
+
+  function reportSoon() {
+    var soon = node("p", "clan-report-soon");
+    soon.appendChild(document.createTextNode("다른 성씨 설날 리포트도 준비 중 — "));
+    var sa = node("a", null, "구독하고 먼저 받아보세요");
+    sa.href = SUB_URL;
+    sa.target = "_blank";
+    sa.rel = "noopener";
+    soon.appendChild(sa);
+    return soon;
   }
 
   function emptyCard(title, lines, seed) {
@@ -790,6 +823,7 @@
     card.appendChild(node("p", "clan-hook", title));
     (lines || []).forEach(function (l) { card.appendChild(node("p", "clan-stat", l)); });
     card.appendChild(recoCards(seed));
+    card.appendChild(reportSoon());
     return card;
   }
 
@@ -875,6 +909,7 @@
     }
 
     if (el.findHint) el.findHint.hidden = true;
+    rememberFind(result);
     track("clan_search", {
       search_term: String(raw || "").replace(/\s+/g, " ").trim().slice(0, 40),
       result_type: result.kind,
@@ -955,6 +990,91 @@
     if (preset) {
       el.findInput.value = preset;
       runFind(preset, false);
+    }
+  }
+
+  /* ---------- 내 성씨 기억(설날 퍼널 개인화) ----------
+     성씨·본관을 검색하면 그 가문을 기억해 두었다가, 결과 화면의
+     ‘우리 집안 1분 영상 보기’ 버튼이 그 가문의 영상으로 연결되게 한다. */
+
+  var MY_CLAN_STORE = "hq_myclan_v1";
+
+  function loadMyClan() {
+    try {
+      var raw = window.localStorage.getItem(MY_CLAN_STORE);
+      if (!raw) return null;
+      var saved = JSON.parse(raw);
+      if (!saved || !saved.name) return null;
+      return saved;
+    } catch (e) { return null; }
+  }
+
+  function saveMyClan(clan) {
+    if (!clan || !clan.name) return;
+    state.myClan = clan;
+    try { window.localStorage.setItem(MY_CLAN_STORE, JSON.stringify(clan)); } catch (e) {}
+  }
+
+  function clanFromEntry(entry, label) {
+    if (!entry) return null;
+    return {
+      id: entry.id || null,
+      name: label || entry.name,
+      videoUrl: (entry.video && entry.video.url) || null,
+      report: entry.report || null
+    };
+  }
+
+  function rememberFind(result) {
+    if (!result) return;
+    if (result.kind === "clan" && result.entries && result.entries.length) {
+      saveMyClan(clanFromEntry(result.entries[0]));
+      return;
+    }
+    if (result.kind === "surname" && result.entries && result.entries.length) {
+      var one = result.entries.length === 1 ? result.entries[0] : null;
+      var c = clanFromEntry(result.entries[0], result.ch + "씨");
+      if (!one) { c.id = null; c.report = null; }
+      saveMyClan(c);
+      return;
+    }
+    if (result.kind === "bonGwan" && result.rows && result.rows.length) {
+      var surname = result.rows[0][0];
+      var bg = result.bg;
+      var hit = null;
+      (sdata.entries || []).forEach(function (e) {
+        if (e.surname === surname && (e.bonGwan || []).indexOf(bg) >= 0) hit = e;
+      });
+      if (hit) saveMyClan(clanFromEntry(hit));
+    }
+  }
+
+  function renderFunnel() {
+    var kicker = document.getElementById("funnel-kicker");
+    var video = document.getElementById("btn-funnel-video");
+    var report = document.getElementById("funnel-report");
+    var note = document.getElementById("funnel-note");
+    if (!video) return;
+
+    var my = state.myClan;
+    if (my && my.videoUrl) {
+      if (kicker) kicker.textContent = "내 성씨 · " + my.name;
+      video.href = my.videoUrl;
+    } else {
+      if (kicker) kicker.textContent = FEATURED.kicker;
+      video.href = FEATURED.videoUrl;
+    }
+    if (report) {
+      if (my && my.report) {
+        report.href = my.report;
+        report.textContent = "설날 무료 1장 리포트 ‘" + my.name + "’ 보기 →";
+      } else {
+        report.href = FEATURED.reportUrl;
+        report.textContent = "설날 무료 1장 리포트 ‘연안 인씨’ 보기 →";
+      }
+    }
+    if (note) {
+      note.textContent = "다른 성씨 설날 리포트도 준비 중 — 구독하면 먼저 받아볼 수 있어요.";
     }
   }
 
@@ -1101,7 +1221,8 @@
         link_text: (a.textContent || "").replace(/\s+/g, " ").trim().slice(0, 80)
       });
     });
-    document.getElementById("btn-share").addEventListener("click", onShare);
+    var btnFunnelShare = document.getElementById("btn-funnel-share");
+    if (btnFunnelShare) btnFunnelShare.addEventListener("click", onShare);
     if (el.btnPrev) el.btnPrev.addEventListener("click", function () { goTo(state.index - 1); });
     if (el.btnNext) el.btnNext.addEventListener("click", nextStep);
     var btnShareUrl = document.getElementById("btn-share-url");
@@ -1140,6 +1261,7 @@
       sdata = loaded[1];
       if (!data.questions || !data.questions.length) throw new Error("문제 데이터가 비어 있습니다.");
       state.askedCount = loadAsked();
+      state.myClan = loadMyClan();
       renderStart();
       initLevel();
       initFind();

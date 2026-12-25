@@ -1631,3 +1631,94 @@ body.has-dock .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
 /* 가문 미스터리 연결 링크 */
 .mystery-link{display:block;margin:14px 0 2px;padding:13px 16px;text-align:center;text-decoration:none;font-weight:700;font-size:16px;color:#fffdf8;background:#3a3230;border-radius:12px}
 .mystery-link:active{opacity:.85}
+
+/* ---------- 설날 퍼널 (유튜브 영상 · 구독 · 가족 단톡방 공유) ---------- */
+.funnel-banner {
+  display: flex; align-items: center; gap: 10px;
+  margin: 14px 0 0; padding: 12px 14px;
+  background: var(--card); border: 1.5px solid color-mix(in srgb, var(--seal) 45%, transparent);
+  border-radius: 14px; text-decoration: none; color: var(--ink);
+  box-shadow: var(--shadow);
+}
+.funnel-banner .fb-tag {
+  flex: 0 0 auto; font-size: 11.5px; font-weight: 900; letter-spacing: .04em;
+  color: #fff7ee; background: #b23b2e; border-radius: 999px; padding: 4px 8px;
+}
+.funnel-banner .fb-text { flex: 1 1 auto; font-size: 14.5px; font-weight: 700; line-height: 1.4; }
+.funnel-banner .fb-text b { font-weight: 900; color: var(--seal); }
+.funnel-banner .fb-arrow { flex: 0 0 auto; font-weight: 900; color: var(--seal); font-size: 18px; }
+.funnel-banner:active { transform: scale(.99); }
+
+.funnel {
+  margin: 16px 0 0; padding: 16px 14px 14px;
+  background: var(--card);
+  border: 2px solid var(--seal);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+.funnel-kicker {
+  display: inline-block; margin: 0 0 6px; padding: 4px 11px;
+  font-size: 12.5px; font-weight: 900; letter-spacing: .04em;
+  color: #fff7ee; background: #b23b2e; border-radius: 999px;
+}
+.funnel-title {
+  margin: 0 0 12px; font-size: 22px; font-weight: 900; letter-spacing: -.02em;
+  line-height: 1.3; color: var(--ink);
+}
+.btn-funnel-video {
+  min-height: 66px; font-size: 20px; font-weight: 900;
+  background: #d83a2e; color: #fff; border-color: #b72c22;
+  box-shadow: 0 10px 22px rgba(180, 40, 30, .28);
+}
+.btn-funnel-video:hover { background: #bd2f24; }
+.btn-funnel-sub {
+  min-height: 58px; font-size: 17.5px; font-weight: 900;
+  background: var(--seal); color: #fff7ee;
+}
+.btn-funnel-sub:hover { background: var(--seal-deep); }
+.btn-funnel-share {
+  min-height: 58px; font-size: 17.5px; font-weight: 900;
+  background: #fee500; color: #191919; border-color: #e6cf00;
+}
+.btn-funnel-share:hover { filter: brightness(.97); }
+.funnel-report {
+  display: block; margin: 12px 0 0; padding: 11px 8px;
+  border: 1.5px solid color-mix(in srgb, var(--seal) 40%, transparent);
+  border-radius: 12px; font-size: 15px; font-weight: 800; color: var(--seal); text-decoration: none;
+}
+.funnel-report:active { background: var(--seal-tint); }
+.funnel-note { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; font-weight: 600; color: var(--ink-soft); }
+
+/* 결과 화면: 성씨 이름 + 큰 버튼 3개가 첫 화면(375×667)에 들어오도록 점수판을 줄인다 */
+.score-box { width: 132px; height: 132px; margin-top: 2px; }
+.score-box::after { inset: 10px; }
+.score-inner b { font-size: 38px; }
+.grade-kicker { margin: 12px 0 2px; }
+.grade { font-size: 24px; }
+.result .result-level { margin-top: 6px; }
+.result .grade-msg { margin-top: 12px; }
+.result-actions { margin-top: 18px; }
+
+/* 가문 카드: 설날 리포트 버튼 / 준비 중 안내 */
+.clan .btn-report {
+  margin-top: 10px; min-height: 52px; font-size: 16px;
+  background: #b23b2e; color: #fff7ee; border-color: #9a2f24;
+}
+.clan .btn-report:hover { background: #96291f; }
+.clan-report-soon {
+  margin: 10px 0 0; padding: 9px 10px;
+  border-radius: 12px; background: var(--seal-tint);
+  font-size: 13px; line-height: 1.5; font-weight: 700; color: var(--ink);
+  text-align: center;
+}
+.clan-report-soon a { color: var(--seal-deep); font-weight: 900; text-decoration: underline; text-underline-offset: 2px; }
+
+@media (max-width: 360px) {
+  .btn-funnel-video { font-size: 18px; }
+  .funnel-title { font-size: 20px; }
+}
+
+/* 좁은 화면(430px 이하)에서 상단 탭이 잘리지 않도록 안내 칩을 접는다 */
+@media (max-width: 430px) {
+  .site-head .head-note { display: none; }
+}
