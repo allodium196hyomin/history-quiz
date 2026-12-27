@@ -42,6 +42,9 @@
   - `가족 단톡방에 공유하기`는 점수 문구 + 퀴즈 주소를 `navigator.share`로 넘기고, 안 되면 클립보드 복사 + 토스트.
 - **가문 카드**(성씨 검색 결과): `clans.json`에 `report`가 있는 가문(현재 `연안 인씨` → `reports/yeonan-in.html`)은
   `🧧 설날 무료 1장 리포트 보기` 버튼이 붙고, 없는 가문에는 "다른 성씨 설날 리포트도 준비 중 — 구독하고 먼저 받아보세요" 안내가 붙습니다.
+- **history-cards 상호 링크**: `clans.json` 항목에 `card`(예: `https://allodium196hyomin.github.io/history-cards/gimhae-heo/`)가 있으면
+  검색 결과 가문 카드에 `🃏 가문 카드 보기 →` 버튼이 붙습니다(2026-12-27: 밀양 박·우록 김·연안 인·김해 허·남양 제갈·곡부 공 6개).
+  `report`가 있으면 리포트 버튼 아래에 나옵니다. `reports/yeonan-in.html` 하단 인쇄 버튼 밑에도 연안 인씨 가문 카드 링크를 둡니다.
 - **리포트 페이지** `reports/yeonan-in.html`: 첫 화면에 `연안 인씨` + `▶ 우리 집안 1분 영상 보기`(쇼츠 직행, 가장 큰 빨간 버튼)
   → `🔔 구독하기` → `💬 가족 단톡방에 공유하기`(리포트 페이지 URL 공유). 아래에 1장 리포트 내용, 인쇄용 PDF·이미지 버튼,
   맨 아래에 작은 `다른 성씨 퀴즈도 풀어보기 →` 링크만 둡니다. 퀴즈를 거치지 않고 쇼츠로 바로 갑니다.
@@ -115,7 +118,7 @@ git add -A && git commit -m "퀴즈: ㉒편 추가" && git push
 
 ## 성씨·본관 검색 항목 추가/수정
 
-1. `data/clans.json`의 `entries`에 항목을 추가합니다(`surname`, `name`, `bonGwan`, `keys`, `hook`, `facts` 2~3개, `note`, `video`).
+1. `data/clans.json`의 `entries`에 항목을 추가합니다(`surname`, `name`, `bonGwan`, `keys`, `hook`, `facts` 2~3개, `note`, `video`, 선택 `report`·`card`).
 2. 검색 데이터를 다시 만듭니다(인구 수는 스크립트가 통계청 원자료에서 계산합니다).
 
 ```bash
