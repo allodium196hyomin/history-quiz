@@ -804,6 +804,12 @@
     } else {
       card.appendChild(reportSoon());
     }
+    // history-cards에 웹 가문 카드가 있는 성씨는 카드로 바로 이동
+    if (entry.card) {
+      var cdl = node("a", "btn btn-card", "🃏 가문 카드 보기 →");
+      cdl.href = entry.card;
+      card.appendChild(cdl);
+    }
     return card;
   }
 

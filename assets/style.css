@@ -1705,6 +1705,12 @@ body.has-dock .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
   background: #b23b2e; color: #fff7ee; border-color: #9a2f24;
 }
 .clan .btn-report:hover { background: #96291f; }
+/* history-cards 상호 링크: 가문 카드 보기 */
+.clan .btn-card {
+  margin-top: 10px; min-height: 52px; font-size: 16px;
+  background: var(--ink); color: var(--paper); border-color: var(--ink);
+}
+.clan .btn-card:hover { filter: brightness(1.18); }
 .clan-report-soon {
   margin: 10px 0 0; padding: 9px 10px;
   border-radius: 12px; background: var(--seal-tint);

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-26",
+  "version": "2026-12-27",
   "title": "내 성씨·본관 찾아보기",
   "chips": [
     "김",
@@ -52,7 +52,8 @@
         "episode": "⑳",
         "title": "한국 박씨 75%가 밀양 박씨인 진짜 이유",
         "url": "https://youtube.com/shorts/eu9yln1t5OY"
-      }
+      },
+      "card": "https://allodium196hyomin.github.io/history-cards/miryang-bak/"
     },
     {
       "id": "park-bensi",
@@ -152,7 +153,8 @@
         "episode": "⑩",
         "title": "왜군 선봉장 사야가, 조선 장수가 되다",
         "url": "https://youtube.com/shorts/sNxVvy24Vqs"
-      }
+      },
+      "card": "https://allodium196hyomin.github.io/history-cards/gimhae-kim/"
     },
     {
       "id": "kim-lee-park-dna",
@@ -254,7 +256,8 @@
         "episode": "⑨",
         "title": "공자의 후손이 한국에? 곡부 공씨",
         "url": "https://youtube.com/shorts/nyZ8LncVPcE"
-      }
+      },
+      "card": "https://allodium196hyomin.github.io/history-cards/gokbu-gong/"
     },
     {
       "id": "jang-deoksu",
@@ -491,7 +494,8 @@
         "episode": "㉑",
         "title": "제갈공명 후손, 중국엔 4.8만 명 한국엔 3만 명",
         "url": "https://youtube.com/shorts/7MsRG4Eb5BM"
-      }
+      },
+      "card": "https://allodium196hyomin.github.io/history-cards/jegal-namyang/"
     },
     {
       "id": "ye-baekje",
@@ -634,7 +638,8 @@
         "title": "한국에 딱 164명 '연안 인씨', 시조는 몽골에서 왔다",
         "url": "https://youtube.com/shorts/-3C4CItgjPo"
       },
-      "report": "reports/yeonan-in.html"
+      "report": "reports/yeonan-in.html",
+      "card": "https://allodium196hyomin.github.io/history-cards/yeonan-in/"
     },
     {
       "id": "sunheung-an",
@@ -779,7 +784,8 @@
         "episode": "허황옥①",
         "title": "인도에서 온 공주, 허황옥은 누구였을까?",
         "url": "https://youtube.com/shorts/s4Wpszy4MS8"
-      }
+      },
+      "card": "https://allodium196hyomin.github.io/history-cards/gimhae-heo/"
     },
     {
       "id": "hong-namyang",
